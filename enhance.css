@@ -1,0 +1,184 @@
+/* Nexus Citadel enhancements: loaded after style.css. Keeps the existing look. */
+
+/* ---------- Search bar (top bar) ---------- */
+.site-search { position: relative; }
+.ss-box {
+  display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border-radius: 12px;
+  background: var(--stone-1); border: 1px solid var(--line); color: var(--muted); transition: border-color 0.2s, width 0.3s var(--ease);
+  width: 170px;
+}
+.ss-box:focus-within { border-color: var(--rim-strong); width: 260px; color: var(--gold-bright); }
+.ss-box svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.ss-box input {
+  flex: 1; min-width: 0; background: none; border: 0; outline: none; color: var(--text); font-size: 15px;
+}
+.ss-results {
+  position: absolute; right: 0; top: calc(100% + 10px); width: min(380px, 90vw); max-height: 60vh; overflow: auto;
+  padding: 8px; background: var(--stone-1); border: 1px solid var(--rim-strong); border-radius: 14px; box-shadow: var(--shadow);
+  z-index: 1100; animation: pop 0.2s var(--ease);
+}
+.ss-results[hidden] { display: none; }
+.ss-item {
+  display: block; width: 100%; text-align: left; background: none; border: 0; cursor: pointer;
+  padding: 10px 12px; border-radius: 9px; color: var(--text);
+}
+.ss-item:hover, .ss-item.on { background: rgba(232, 176, 75, 0.12); }
+.ss-item strong { display: block; font-family: var(--f-display); font-size: 14px; color: var(--parch); }
+.ss-item small { color: var(--muted); font-size: 13px; }
+.ss-empty { padding: 12px; color: var(--muted); font-size: 15px; }
+
+/* ---------- Language toggle ---------- */
+.lang-btn {
+  height: 42px; min-width: 52px; padding: 0 12px; border-radius: 12px; cursor: pointer;
+  background: var(--stone-1); border: 1px solid var(--line); color: var(--muted);
+  font-family: var(--f-display); font-weight: 700; font-size: 13px; letter-spacing: 1px; transition: all 0.2s;
+}
+.lang-btn:hover { color: var(--gold-bright); border-color: var(--rim-strong); }
+
+/* ---------- Pop-up glossary terms ---------- */
+.term {
+  color: inherit; cursor: help; text-decoration: underline dotted rgba(168, 115, 31, 0.9); text-underline-offset: 4px;
+  background: rgba(232, 176, 75, 0.14); border-radius: 4px; padding: 0 2px;
+}
+.term:focus-visible { outline-offset: 2px; }
+.term-pop {
+  position: fixed; z-index: 3000; max-width: 300px; padding: 14px 16px; border-radius: 12px;
+  background: #1c2038; color: var(--text); border: 1px solid var(--rim-strong); box-shadow: var(--shadow);
+  font-family: var(--f-body); font-size: 15px; line-height: 1.5; animation: pop 0.18s var(--ease);
+}
+.term-pop b { display: block; font-family: var(--f-display); color: var(--gold-bright); font-size: 14px; letter-spacing: 0.5px; margin-bottom: 4px; }
+.term-pop a { font-size: 14px; }
+
+/* ---------- Quiz "why" links back ---------- */
+.link-back {
+  margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  background: none; border: 0; padding: 4px 0; color: var(--crimson); font-weight: 800; font-size: 15px; text-decoration: underline;
+}
+.link-back:hover { color: var(--ember); }
+
+/* ---------- Chamber checklist ---------- */
+.ch-checklist { margin: 0 0 22px; }
+.ch-checklist h4 { font-family: var(--f-display); font-size: 15px; letter-spacing: 1px; color: var(--gold-bright); margin-bottom: 10px; }
+.ch-checklist ul { list-style: none; display: grid; gap: 8px; }
+.ch-checklist li { display: flex; align-items: center; gap: 10px; font-size: 16px; padding: 8px 12px; border-radius: 10px; background: rgba(0, 0, 0, 0.22); border: 1px solid var(--line); }
+.ck-box {
+  width: 20px; height: 20px; border-radius: 6px; flex-shrink: 0; border: 2px solid var(--stone-4); display: grid; place-items: center;
+}
+.ck-box.on { background: var(--emerald); border-color: var(--emerald); }
+.ck-box.on::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.ch-keywords { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ch-keywords span { font-size: 14px; color: var(--muted); margin-right: 4px; }
+.ch-keywords a {
+  font-size: 14px; padding: 5px 11px; border-radius: 999px; text-decoration: none;
+  border: 1px solid var(--rim-strong); background: rgba(232, 176, 75, 0.08); color: var(--gold-bright);
+}
+
+/* ---------- Review deck ---------- */
+.review-deck { margin: 0 0 40px; display: grid; gap: 10px; }
+.review-deck h3 { font-family: var(--f-display); color: var(--parch); font-size: 22px; }
+.review-deck p { color: var(--muted); }
+.rv-overlay {
+  position: fixed; inset: 0; z-index: 2500; background: rgba(4, 5, 14, 0.78); display: grid; place-items: center; padding: 20px;
+  animation: viewIn 0.25s var(--ease);
+}
+.rv-card {
+  width: min(680px, 100%); max-height: 88vh; overflow: auto; padding: 30px; border-radius: var(--r);
+  background: linear-gradient(180deg, var(--stone-2), var(--stone-1)); border: 1px solid var(--rim-strong); box-shadow: var(--shadow);
+}
+.rv-card h2 { font-family: var(--f-display); color: var(--parch); font-size: 24px; margin: 6px 0 14px; }
+.rv-card .choices { display: grid; gap: 10px; margin: 14px 0; }
+.rv-card .choice {
+  display: flex; gap: 12px; align-items: center; text-align: left; cursor: pointer; padding: 12px 14px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--rim); color: var(--text); font-size: 16px;
+}
+.rv-card .choice.right { border-color: var(--emerald); background: rgba(63, 168, 119, 0.18); }
+.rv-card .choice.wrong { border-color: var(--crimson-bright); background: rgba(224, 72, 95, 0.16); }
+.rv-card .choice:disabled { cursor: default; }
+.rv-card .feedback { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); font-size: 16px; }
+.rv-foot { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 16px; }
+
+/* ---------- Battle: lesson source and rank difficulty ---------- */
+.attack-src { display: block; margin-top: 6px; font-size: 13px; color: var(--gold-bright); letter-spacing: 0.5px; }
+.battle-log a { color: var(--gold-bright); font-weight: 800; }
+.dg-diff {
+  margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--rim);
+  font-size: 15px; color: var(--muted);
+}
+.dg-diff strong { color: var(--gold-bright); }
+
+/* ---------- Explainer reel (animated video-style explainer) ---------- */
+.reel { display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: center; margin: 10px 0 60px; }
+.reel canvas { width: 100%; height: auto; border-radius: 14px; background: #0d1028; border: 1px solid var(--rim); }
+.reel-cap p { font-size: 18px; color: var(--text); margin: 8px 0 16px; min-height: 3.2em; }
+.reel-ctl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.reel-dots { display: flex; gap: 6px; margin-left: 6px; }
+.reel-dots span { width: 26px; height: 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.12); transition: background 0.3s; }
+.reel-dots span.on { background: var(--gold-bright); box-shadow: 0 0 8px var(--gold); }
+@media (max-width: 800px) { .reel { grid-template-columns: 1fr; } }
+
+/* ---------- Spam filter lab ---------- */
+.spam-wrap { display: grid; gap: 14px; }
+.spam-list { display: grid; gap: 10px; }
+.spam-msg {
+  padding: 12px 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line);
+  display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; font-size: 16px;
+}
+.spam-msg .sm-tag { font-size: 12px; letter-spacing: 1px; font-family: var(--f-display); color: var(--muted); display: block; margin-bottom: 2px; }
+.spam-msg .sm-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.spam-msg .sm-btns button {
+  cursor: pointer; padding: 6px 10px; border-radius: 9px; font-size: 13px; font-weight: 700;
+  background: var(--stone-1); color: var(--parch); border: 1px solid var(--rim-strong);
+}
+.spam-msg .sm-btns button.on { background: var(--gold); color: #1b1205; }
+.spam-msg .sm-score { font-family: var(--f-mono); font-size: 14px; color: var(--gold-bright); }
+.spam-msg .sm-why { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
+.spam-msg.right { border-color: rgba(63, 168, 119, 0.6); }
+.spam-msg.wrong { border-color: rgba(224, 72, 95, 0.6); }
+.spam-try { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.spam-try input {
+  flex: 1; min-width: 220px; padding: 10px 12px; border-radius: 10px; background: #171b33; color: var(--text); border: 1px solid var(--rim-strong);
+}
+.spam-verdict { font-size: 16px; color: var(--muted); }
+
+/* ---------- Motion: reveal, stagger, diagrams ---------- */
+.rv-ready:not(.rv-in) { opacity: 0; transform: translateY(22px); }
+.rv-ready { transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); }
+.rv-ready.rv-in { opacity: 1; }
+.trio > div, .quest-grid > div, .vows > div, .pgrid > div, .lights > div, .two-col > div, .how-grid > .how-card {
+  animation: enhUp 0.6s var(--ease) both;
+}
+.trio > div:nth-child(2), .quest-grid > div:nth-child(2), .vows > div:nth-child(2), .pgrid > div:nth-child(2), .lights > div:nth-child(2), .two-col > div:nth-child(2), .how-grid > .how-card:nth-child(2) { animation-delay: 0.1s; }
+.trio > div:nth-child(3), .quest-grid > div:nth-child(3), .vows > div:nth-child(3), .pgrid > div:nth-child(3), .lights > div:nth-child(3), .how-grid > .how-card:nth-child(3) { animation-delay: 0.2s; }
+.quest-grid > div:nth-child(4), .vows > div:nth-child(4), .pgrid > div:nth-child(4) { animation-delay: 0.3s; }
+.quest-grid > div:nth-child(5), .vows > div:nth-child(5) { animation-delay: 0.4s; }
+@keyframes enhUp { from { opacity: 0; transform: translateY(16px) scale(0.98); } }
+
+.fig svg .f-arrow, .fig svg .f-wire, .fig svg .f-steps {
+  stroke-dasharray: 10 7; animation: enhFlow 1.4s linear infinite;
+}
+.fig svg .f-dash { animation: enhFlow 2s linear infinite; }
+@keyframes enhFlow { to { stroke-dashoffset: -34; } }
+.fig svg .f-dot, .fig svg .f-node.f-gold { animation: enhPulse 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes enhPulse { 50% { transform: scale(1.08); } }
+.fig svg .f-beam { animation: enhShimmer 2.2s ease-in-out infinite; }
+@keyframes enhShimmer { 50% { opacity: 0.45; } }
+.fig figure, .fig { animation: enhUp 0.7s var(--ease) both; }
+
+.hero-scene .castle-scene { transition: transform 0.5s var(--ease); will-change: transform; }
+
+@media (prefers-reduced-motion: reduce) {
+  .trio > div, .quest-grid > div, .vows > div, .pgrid > div, .lights > div, .two-col > div, .how-grid > .how-card, .fig,
+  .fig svg .f-arrow, .fig svg .f-wire, .fig svg .f-steps, .fig svg .f-dot, .fig svg .f-node.f-gold, .fig svg .f-beam { animation: none !important; }
+  .rv-ready, .rv-ready:not(.rv-in) { opacity: 1; transform: none; transition: none; }
+}
+
+@media (max-width: 900px) {
+  .ss-box { width: 42px; padding: 0; justify-content: center; }
+  .ss-box input { width: 0; flex: none; padding: 0; }
+  .ss-box:focus-within { width: min(240px, 58vw); padding: 0 12px; justify-content: flex-start; }
+  .ss-box:focus-within input { width: 100%; flex: 1; }
+  .ss-results { position: fixed; left: 12px; right: 12px; top: calc(var(--top) + 8px); width: auto; }
+}
+@media (max-width: 700px) {
+  .lang-btn { display: none; }
+}
