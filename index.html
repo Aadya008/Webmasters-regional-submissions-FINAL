@@ -10,6 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&family=Alegreya+Sans:wght@400;500;700;800&family=Cinzel:wght@500;600;700;900&family=Cinzel+Decorative:wght@700&family=IBM+Plex+Mono:wght@500&family=Pinyon+Script&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="enhance.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0d1c'/%3E%3Cpath d='M6 26V12l3-3 3 3 4-6 4 6 3-3 3 3v14z' fill='%23e8b04b'/%3E%3C/svg%3E">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -71,7 +73,8 @@
           </div>
           <ul class="hero-facts">
             <li><strong>8</strong> chambers</li>
-            <li><strong>8</strong> hands-on activities</li>
+            <li><strong>8</strong> chamber trials</li>
+            <li><strong>10</strong> AI Lab models</li>
             <li><strong>1</strong> dragon</li>
             <li><strong>1</strong> certificate to print</li>
           </ul>
@@ -248,7 +251,7 @@
           <aside class="panel room-panel" id="roomPanel" aria-live="polite">
             <button type="button" class="sheet-close" id="sheetClose" aria-label="Close">&times;</button>
             <div class="room-medal" id="rpMedal">I</div>
-            <p class="eyebrow" id="rpTopic">Topic</p>
+            <p class="eyebrow" id="rpTopic">Wing</p>
             <h3 id="rpName">The Gatehouse</h3>
             <p class="rp-sub" id="rpSub"></p>
             <p class="rp-blurb" id="rpBlurb"></p>
@@ -269,8 +272,8 @@
           <a href="#/map" class="back-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Castle Map</a>
           <div class="ch-medal" id="chMedal">I</div>
           <div class="ch-titles">
-            <p class="eyebrow" id="chTopic">Topic</p>
-            <h1 id="chName">Chamber</h1>
+            <p class="eyebrow" id="chTopic">Wing</p>
+            <h1 id="chName">Choose a chamber</h1>
           </div>
           <div class="ch-progress"><span id="chProgText">0 of 5 complete</span><div class="meter"><span id="chMeter"></span></div></div>
         </div>
@@ -305,7 +308,7 @@
               <li>Choose the correct counter-spell to strike him. Three correct answers in a row land a critical hit.</li>
               <li>A wrong answer, or running out of time, breaks one of your three shields.</li>
             </ul>
-            <label class="toggle"><input type="checkbox" id="timerToggle" checked> <span>Use the 30-second spell timer</span></label>
+            <label class="toggle"><input type="checkbox" id="timerToggle" checked> <span>Use the spell timer (shorter at higher ranks)</span></label>
             <div class="btn-row">
               <button type="button" class="btn btn-ember btn-lg" id="battleStart">Enter the Keep</button>
               <a class="btn btn-ghost btn-lg" href="#/map" id="dgBack">Back to the map</a>
@@ -326,18 +329,18 @@
           </div>
           <div class="arena">
             <canvas id="battleCanvas" aria-label="Battle scene on the castle battlements"></canvas>
-            <div class="attack-banner" id="attackBanner"><span id="attackName">Attack</span><small id="attackDesc"></small></div>
+            <div class="attack-banner" id="attackBanner"><span id="attackName">Vortigrax prepares a lie</span><small id="attackDesc"></small></div>
             <div class="timer-ring" id="timerRing" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" class="tr-bg"/><circle cx="20" cy="20" r="17" class="tr-fg" id="timerArc"/></svg><span id="timerNum">30</span></div>
             <div class="streak" id="streak" hidden></div>
           </div>
-          <h3 class="spell-q" id="spellQ">Question</h3>
+          <h3 class="spell-q" id="spellQ">Choose your counter-spell</h3>
           <div class="spells" id="spells"></div>
           <p class="battle-log" id="battleLog" aria-live="polite"></p>
         </div>
 
         <div class="panel battle-end" id="battleEnd" hidden>
           <div class="be-icon" id="beIcon"></div>
-          <h3 id="beTitle">Victory</h3>
+          <h3 id="beTitle">Battle result</h3>
           <p id="beText"></p>
           <div class="btn-row center" id="beActions"></div>
         </div>
@@ -350,10 +353,10 @@
           <div class="section-head">
             <p class="eyebrow">The AI Lab</p>
             <h2 id="labTitle">See how AI works, live</h2>
-            <p>The Citadel's alchemists built eight interactive models. Drag, click, and slide them to watch AI learn, make decisions, and make mistakes. Each model has a goal worth 15 gold.</p>
+            <p>The Citadel's alchemists built ten interactive models. Drag, click, and slide them to watch AI learn, make decisions, and make mistakes. Each model has a goal worth 15 gold.</p>
           </div>
           <div class="panel lab-progress">
-            <div class="mp-row"><span>Your progress</span><strong id="labCount">0 of 8 models explored</strong></div>
+            <div class="mp-row"><span>Your progress</span><strong id="labCount">0 of 10 models explored</strong></div>
             <div class="meter"><span id="labMeter"></span></div>
           </div>
         </div>
@@ -370,7 +373,7 @@
           <p>Every key term from the eight chambers, explained in plain language. Click a word to reveal its meaning.</p>
         </div>
         <div class="lex-tools">
-          <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="lexSearch" placeholder="Search the lexicon" aria-label="Search the lexicon"></label>
+          <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="lexSearch" aria-label="Search the lexicon"></label>
           <div class="lex-filter" id="lexFilter"></div>
         </div>
         <div class="lex-grid" id="lexGrid"></div>
@@ -408,7 +411,7 @@
         <div class="cert-controls panel">
           <label for="certName">Name for your certificate</label>
           <div class="cert-row">
-            <input type="text" id="certName" maxlength="40" placeholder="Your name" autocomplete="name">
+            <input type="text" id="certName" maxlength="40" autocomplete="name">
             <button type="button" class="btn btn-gold" id="printBtn">Print certificate</button>
           </div>
           <p class="cert-note" id="certNote">Your certificate unlocks after you defeat Vortigrax.</p>
@@ -426,7 +429,7 @@
               <div class="cert-stats">
                 <div><span>Rank</span><strong id="certRank">Knight</strong></div>
                 <div><span>Gold earned</span><strong id="certGold">0</strong></div>
-                <div><span>Honors</span><strong id="certAch">0 / 11</strong></div>
+                <div><span>Honors</span><strong id="certAch">0 / 12</strong></div>
               </div>
               <div class="cert-foot">
                 <div class="cert-sign"><span class="sig">Archivist of the Citadel</span><span class="line"></span><small>Grand Archivist</small></div>
@@ -434,7 +437,7 @@
                   <circle cx="60" cy="60" r="54" fill="#9c1f33"/><circle cx="60" cy="60" r="44" fill="none" stroke="#e8b04b" stroke-width="2" stroke-dasharray="3 4"/>
                   <path d="M38 76 V58 h6 v6 h6 v-10 h20 v10 h6 v-6 h6 V76 Z" fill="#f6cf7a"/><circle cx="60" cy="44" r="4" fill="#f6cf7a"/>
                 </svg>
-                <div class="cert-sign"><span class="sig" id="certDate">October 19, 2026</span><span class="line"></span><small>Date of knighting</small></div>
+                <div class="cert-sign"><span class="sig" id="certDate">Today</span><span class="line"></span><small>Date of knighting</small></div>
               </div>
             </div>
           </div>
@@ -510,6 +513,7 @@
   <script src="content.js"></script>
   <script src="script.js"></script>
   <script src="lab.js"></script>
+  <script src="enhance.js"></script>
   <script>
 
     window.addEventListener("load", function () {
