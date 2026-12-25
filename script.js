@@ -238,12 +238,12 @@ const ui = {
     m.innerHTML = `
       <div class="conquer-card">
         <div class="conquer-crest">${ch.num}</div>
-        <p class="eyebrow">Chamber conquered</p>
+        <p class="eyebrow">Lesson ${ch.num} complete</p>
         <h2>${esc(ch.name)}</h2>
-        <p>You earned the crest of ${esc(ch.short)}. ${next ? `The doors of ${esc(next.name)} now stand open.` : "The final seal on the dragon's keep is broken."}</p>
+        <p>Great work! ${next ? `You unlocked Lesson ${next.num}: ${esc(next.name)}.` : "You finished every lesson. Now you can face the dragon."}</p>
         <div class="btn-row center">
-          <a class="btn btn-gold" href="${next ? "#/chamber/" + next.id : "#/dragon"}">${next ? "Enter " + esc(next.short) : "Face the dragon"}</a>
-          <a class="btn btn-ghost" href="#/map">Castle map</a>
+          <a class="btn btn-gold" href="${next ? "#/chamber/" + next.id : "#/dragon"}">${next ? "Start Lesson " + next.num : "Face the dragon"}</a>
+          <a class="btn btn-ghost" href="#/map">All lessons</a>
         </div>
       </div>`;
     const close = () => m.remove();
@@ -267,7 +267,7 @@ const ui = {
     $("#soundToggle").addEventListener("click", () => { store.s.muted = !store.s.muted; store.save(); labels(); sfx.click(); });
     $("#judgeToggle").addEventListener("click", () => {
       store.s.judge = !store.s.judge; store.save(); labels(); close();
-      ui.toast(store.s.judge ? "Evaluator preview on" : "Evaluator preview off", store.s.judge ? "Every chamber, the dragon, and the certificate are unlocked. Your progress is kept." : "Chambers unlock in order again.", "key");
+      ui.toast(store.s.judge ? "Evaluator preview on" : "Evaluator preview off", store.s.judge ? "Every lesson, the dragon, and the certificate are unlocked. Your progress is kept." : "Lessons unlock in order again.", "key");
       router.handle();
     });
     let resetArmed = 0;
@@ -312,7 +312,7 @@ const router = {
         const i = game.idx(arg);
         if (i < 0) { location.replace("#/map"); return; }
         if (!game.unlocked(i)) {
-          ui.toast("This door is sealed", `Conquer ${CHAMBERS[i - 1].name} first.`, "lock", true);
+          ui.toast("This lesson is locked", `Finish Lesson ${CHAMBERS[i - 1].num} first.`, "lock", true);
           location.replace("#/map");
           return;
         }
@@ -331,7 +331,7 @@ const router = {
   show(view, navKey = view) {
     $$(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + view));
     $$("[data-route]").forEach(a => a.classList.toggle("active", a.dataset.route === navKey));
-    const titles = { home: "Conquer the Castle, Master AI", map: "Castle Map", chamber: "Chamber", dragon: "The Siege of Vortigrax", lab: "AI Lab", lexicon: "Lexicon", honors: "Hall of Honors", refs: "References" };
+    const titles = { home: "Conquer the Castle, Master AI", map: "Lessons", chamber: "Lesson", dragon: "The Siege of Vortigrax", lab: "AI Lab", lexicon: "Glossary", honors: "My Progress", refs: "References" };
     document.title = `${titles[view]} | Nexus Citadel`;
     window.scrollTo({ top: 0, behavior: "auto" });
     sigils.place();
@@ -339,38 +339,56 @@ const router = {
 };
 
 const home = {
+  /* Where the main button should take the student next. */
+  nextStop() {
+    const id = mapView.currentId();
+    if (id === "dragon") return { label: "Face the dragon", href: "#/dragon" };
+    if (!id) return { label: "See your certificate", href: "#/honors" };
+    const ch = CHAMBERS[game.idx(id)];
+    const started = game.doneCount() > 0 || game.progress(id).done > 0;
+    return { label: `${started ? "Continue Lesson" : "Start Lesson"} ${ch.num}`, href: "#/chamber/" + id, first: !started };
+  },
+
+  card(c, i) {
+    const open = game.unlocked(i), done = game.isDone(c.id), pr = game.progress(c.id);
+    const status = done ? "Done" : !open ? "Locked" : pr.done ? `${pr.done} of 5 steps done` : "Ready to start";
+    const title = open ? `<a href="#/chamber/${c.id}">${esc(c.topic)}</a>` : esc(c.topic);
+    return `<li class="journey-card ${done ? "is-done" : open ? "is-open" : "is-shut"}" style="--c:${c.color}">
+      <span class="jc-num">${c.num}</span>
+      <p class="jc-place">${esc(c.name)}</p>
+      <h3>${title}</h3>
+      <p class="jc-status">${done ? icon("check") : open ? "" : icon("lock")}<span>${status}</span></p>
+    </li>`;
+  },
+
   render() {
-    const grid = $("#journeyGrid");
-    if (!grid.children.length) {
-      grid.innerHTML = WINGS.map(w => {
-        const list = CHAMBERS.filter(c => c.wing === w.id);
-        return `<li class="wing-block wing-${w.id}" style="--wc:${w.color}; --n:${list.length}">
-          <div class="wing-head"><span class="wing-num">Wing ${w.num}</span><h3>${esc(w.short)}</h3><p>${esc(w.desc)}</p></div>
-          <ol class="wing-cards">${list.map(c => `
-            <li class="journey-card" style="--c:${c.color}">
-              <span class="jc-num">${c.num}</span>
-              <h3>${esc(c.name)}</h3>
-              <p>${esc(c.topic)}</p>
-            </li>`).join("")}</ol></li>`;
-      }).join("") + `
-        <li class="journey-card" style="--c:#e0485f; grid-column: 1 / -1">
-          <span class="jc-num">${icon("dragon").replace("<svg", '<svg style="width:46px;height:46px;fill:none;stroke:#e0485f;stroke-width:1.6"')}</span>
-          <h3>The Dragon's Keep</h3>
-          <p>Face Vortigrax, the Dragon of False Information, in a battle of knowledge. Victory earns your printable Certificate of Knighthood.</p>
-        </li>`;
-    }
-    $("#enterBtn").textContent = game.doneCount() > 0 ? "Return to the Citadel" : "Lower the Drawbridge";
+    const dOpen = game.dragonUnlocked();
+    $("#journeyGrid").innerHTML = WINGS.map(w => {
+      const list = CHAMBERS.filter(c => c.wing === w.id);
+      return `<li class="wing-block wing-${w.id}" style="--wc:${w.color}; --n:${list.length}">
+        <div class="wing-head"><span class="wing-num">Wing ${w.num}</span><h3>${esc(w.short)}</h3><p>${esc(w.req)}</p></div>
+        <ol class="wing-cards">${list.map(c => this.card(c, game.idx(c.id))).join("")}</ol></li>`;
+    }).join("") + `
+      <li class="journey-card ${dOpen ? "is-open" : "is-shut"}" style="--c:#e0485f; grid-column: 1 / -1">
+        <span class="jc-num">${icon("dragon").replace("<svg", '<svg style="width:46px;height:46px;fill:none;stroke:#e0485f;stroke-width:1.6"')}</span>
+        <p class="jc-place">The Dragon's Keep</p>
+        <h3>${dOpen ? '<a href="#/dragon">Final battle</a>' : "Final battle"}</h3>
+        <p>Use everything you learned to defeat Vortigrax and earn a certificate you can print.</p>
+        <p class="jc-status">${dOpen ? "" : icon("lock")}<span>${store.s.dragon.defeated ? "Done" : dOpen ? "Ready to start" : "Finish all eight lessons to unlock"}</span></p>
+      </li>`;
+    $("#enterBtn").textContent = this.nextStop().label;
     $("#castleScene").classList.remove("open");
     if (typeof companions !== "undefined") companions.greet();
   },
   init() {
     $("#enterBtn").addEventListener("click", () => {
-      const scene = $("#castleScene");
-      if (reduced) { location.hash = "#/map"; return; }
+      const stop = this.nextStop();
+      if (reduced || !stop.first) { location.hash = stop.href; return; }
       sfx.creak();
-      scene.classList.add("open");
-      setTimeout(() => sfx.fanfare(), 1300);
-      setTimeout(() => { location.hash = "#/map"; }, 2100);
+      $("#castleScene").classList.add("open");
+      setTimeout(() => {
+        if ($("#view-home").classList.contains("active")) location.hash = stop.href;
+      }, 1300);
     });
   }
 };
@@ -447,7 +465,7 @@ const mapView = {
     const fill = !open ? "#262a48" : done ? "#f6cf7a" : color;
     const stroke = !open ? "#4a5080" : done ? color : "#fff3cf";
     return `
-      <g class="node ${open ? "" : "locked"} ${cur ? "current" : ""} ${this.selected === id ? "selected" : ""}" data-id="${id}" transform="translate(${x},${y})" tabindex="0" role="button" aria-label="${esc(label)}: ${done ? "conquered" : open ? "open" : "sealed"}">
+      <g class="node ${open ? "" : "locked"} ${cur ? "current" : ""} ${this.selected === id ? "selected" : ""}" data-id="${id}" transform="translate(${x},${y})" tabindex="0" role="button" aria-label="${esc(label)}: ${done ? "done" : open ? "open" : "locked"}">
         <circle class="hit" r="${r + 18}"/>
         <circle class="ring" r="${r + 6}" style="stroke:${color}"/>
         <circle class="sel" r="${r + 12}"/>
@@ -492,14 +510,6 @@ const mapView = {
     const done = game.doneCount();
     $("#mapDone").textContent = done;
     $("#mapMeter").style.width = (done / 8 * 100) + "%";
-    $("#mapRank").textContent = game.rankInfo().title;
-    $("#wingProgress").innerHTML = WINGS.map(w => {
-      const list = CHAMBERS.filter(c => c.wing === w.id);
-      const steps = list.reduce((n, c) => n + game.progress(c.id).done, 0), total = list.length * 5;
-      const done = list.filter(c => game.isDone(c.id)).length;
-      return `<div class="wp-row" style="--wc:${w.color}"><div class="mp-row"><span>Wing ${w.num} · ${esc(w.short)}</span><strong>${done} / ${list.length}</strong></div>
-        <div class="meter wp-meter"><span style="width:${steps / total * 100}%"></span></div></div>`;
-    }).join("");
     this.renderPanel();
     this.renderLog();
   },
@@ -520,33 +530,33 @@ const mapView = {
       const open = game.dragonUnlocked();
       panel.style.setProperty("--c", "#e0485f");
       $("#rpMedal").innerHTML = icon("dragon").replace("<svg", '<svg style="width:38px;height:38px;fill:none;stroke:#1b1205;stroke-width:1.8"');
-      $("#rpTopic").textContent = "The final trial";
-      $("#rpSub").textContent = "A battle of knowledge from every wing";
+      $("#rpTopic").textContent = "The final quiz";
+      $("#rpSub").textContent = "A battle that covers every lesson";
       $("#rpName").textContent = "The Dragon's Keep";
-      $("#rpBlurb").textContent = "Vortigrax, the Dragon of False Information, waits at the top of the keep. Defeat him with knowledge from every chamber to earn your Certificate of Knighthood.";
-      $("#rpSteps").innerHTML = `<li class="${open ? "done" : ""}"><span class="tick"></span>All eight chambers conquered (${game.doneCount()}/8)</li><li class="${store.s.dragon.defeated ? "done" : ""}"><span class="tick"></span>Vortigrax defeated</li>`;
+      $("#rpBlurb").textContent = "Vortigrax, the Dragon of False Information, waits at the top of the keep. Answer questions from every lesson to defeat him and earn your certificate.";
+      $("#rpSteps").innerHTML = `<li class="${open ? "done" : ""}"><span class="tick"></span>All eight lessons finished (${game.doneCount()}/8)</li><li class="${store.s.dragon.defeated ? "done" : ""}"><span class="tick"></span>Vortigrax defeated</li>`;
       go.href = open ? "#/dragon" : "#/map";
-      go.textContent = !open ? "Sealed" : store.s.dragon.defeated ? "Rematch the dragon" : "Approach the keep";
+      go.textContent = !open ? "Locked" : store.s.dragon.defeated ? "Battle again" : "Face the dragon";
       go.classList.toggle("is-locked", !open);
-      $("#rpHint").textContent = open ? "" : "Conquer every chamber to break the final seal.";
+      $("#rpHint").textContent = open ? "" : "Finish every lesson to unlock the battle.";
       return;
     }
     const i = game.idx(id), ch = CHAMBERS[i], p = store.ch(id);
     const open = game.unlocked(i), pr = game.progress(id);
     panel.style.setProperty("--c", ch.color);
     $("#rpMedal").textContent = ch.num;
-    $("#rpTopic").textContent = `Wing ${wingOf(ch).num} · ${wingOf(ch).short}`;
+    $("#rpTopic").textContent = `Lesson ${ch.num} · ${wingOf(ch).short}`;
     $("#rpSub").textContent = ch.topic;
     $("#rpName").textContent = ch.name;
     $("#rpBlurb").textContent = ch.blurb;
     $("#rpSteps").innerHTML = `
-      <li class="${p.read.every(Boolean) ? "done" : ""}"><span class="tick"></span>Read three scrolls (${p.read.filter(Boolean).length}/3)</li>
-      <li class="${p.trial ? "done" : ""}"><span class="tick"></span>Trial: ${esc(ch.trial.title)}</li>
-      <li class="${p.best >= 3 ? "done" : ""}"><span class="tick"></span>Checkpoint: 3 of 4 correct${p.best ? ` (best ${p.best}/4)` : ""}</li>`;
+      <li class="${p.read.every(Boolean) ? "done" : ""}"><span class="tick"></span>Read three short scrolls (${p.read.filter(Boolean).length}/3)</li>
+      <li class="${p.trial ? "done" : ""}"><span class="tick"></span>Activity: ${esc(ch.trial.title)}</li>
+      <li class="${p.best >= 3 ? "done" : ""}"><span class="tick"></span>Quiz: get 3 of 4 right${p.best ? ` (best ${p.best}/4)` : ""}</li>`;
     go.href = open ? "#/chamber/" + id : "#/map";
-    go.textContent = !open ? "Sealed" : game.isDone(id) ? "Revisit chamber" : pr.done ? "Continue" : "Enter chamber";
+    go.textContent = !open ? "Locked" : game.isDone(id) ? "Review lesson" : pr.done ? "Continue lesson" : "Start lesson";
     go.classList.toggle("is-locked", !open);
-    $("#rpHint").textContent = open ? (game.isDone(id) ? "Replays are for practice. Gold is only awarded once." : "") : `Conquer ${CHAMBERS[i - 1].name} to break this seal.`;
+    $("#rpHint").textContent = open ? (game.isDone(id) ? "You can redo any step for practice. Gold is only awarded once." : "") : `Finish Lesson ${CHAMBERS[i - 1].num} to unlock this one.`;
   },
 
   renderLog() {
@@ -554,15 +564,17 @@ const mapView = {
       const open = game.unlocked(i), pr = game.progress(c.id);
       return `<li><button type="button" class="log-item ${open ? "" : "locked"}" data-id="${c.id}" style="--c:${c.color}">
         <span class="log-medal">${open ? c.num : icon("lock").replace("<svg", '<svg style="width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2"')}</span>
-        <span class="log-body"><strong>${esc(c.name)}</strong><small>${esc(wingOf(c).short)} · ${game.isDone(c.id) ? "Conquered" : open ? `${pr.done} of 5 complete` : "Sealed"}</small>
+        <span class="log-body"><strong>${esc(c.topic)}</strong><small><span>${esc(c.name)}</span> · <span>${game.isDone(c.id) ? "Done" : open ? `${pr.done} of 5 steps done` : "Locked"}</span></small>
         <span class="meter"><span style="width:${pr.done / 5 * 100}%"></span></span></span></button></li>`;
     }).join("");
     const dOpen = game.dragonUnlocked();
     $("#questLog").innerHTML = items + `<li><button type="button" class="log-item ${dOpen ? "" : "locked"}" data-id="dragon" style="--c:#e0485f">
       <span class="log-medal">${icon("dragon").replace("<svg", '<svg style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8"')}</span>
-      <span class="log-body"><strong>The Dragon's Keep</strong><small>${store.s.dragon.defeated ? "Vortigrax defeated" : dOpen ? "The keep is open" : "Sealed"}</small></span></button></li>`;
+      <span class="log-body"><strong>Final battle</strong><small><span>The Dragon's Keep</span> · <span>${store.s.dragon.defeated ? "Done" : dOpen ? "Ready to start" : "Locked"}</span></small></span></button></li>`;
     $$("#questLog .log-item").forEach(b => b.addEventListener("click", () => {
       const id = b.dataset.id;
+      const open = id === "dragon" ? game.dragonUnlocked() : game.unlocked(game.idx(id));
+      if (open) { sfx.click(); location.hash = id === "dragon" ? "#/dragon" : "#/chamber/" + id; return; }
       this.select(id, true);
       if (!isMobile()) $("#roomPanel").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
     }));
@@ -574,7 +586,7 @@ const mapView = {
   }
 };
 
-const STEP_NAMES = ["Scroll I", "Scroll II", "Scroll III", "Trial", "Checkpoint"];
+const STEP_NAMES = ["Read 1", "Read 2", "Read 3", "Activity", "Quiz"];
 
 const chamberView = {
   ch: null, step: 0, cleanup: null,
@@ -587,7 +599,7 @@ const chamberView = {
     if (this.step < 0) this.step = !p.trial ? 3 : p.best < 3 ? 4 : 0;
     $("#view-chamber").style.setProperty("--c", this.ch.color);
     $("#chMedal").textContent = this.ch.num;
-    $("#chTopic").textContent = `${wingOf(this.ch).name} · ${this.ch.topic}`;
+    $("#chTopic").textContent = `Lesson ${this.ch.num} · ${this.ch.topic}`;
     $("#chName").textContent = this.ch.name;
     document.title = `${this.ch.name} | Nexus Citadel`;
     this.renderStep();
@@ -596,15 +608,30 @@ const chamberView = {
   refreshHeader() {
     if (!this.ch) return;
     const pr = game.progress(this.ch.id);
-    $("#chProgText").textContent = game.isDone(this.ch.id) ? "Chamber conquered" : `${pr.done} of 5 complete`;
+    $("#chProgText").textContent = game.isDone(this.ch.id) ? "Lesson complete" : `${pr.done} of 5 steps done`;
     $("#chMeter").style.width = (pr.done / pr.total * 100) + "%";
     const p = store.ch(this.ch.id);
     const doneFlags = [p.read[0], p.read[1], p.read[2], p.trial, p.best >= 3];
     $("#chTabs").innerHTML = STEP_NAMES.map((n, i) => {
-      const label = i < 3 ? `<span class="tlabel-long">Scroll </span>${["I", "II", "III"][i]}` : n;
+      const label = i < 3 ? `<span class="tlabel-long">Read </span>${i + 1}` : n;
       return `<button type="button" class="ch-tab ${i === this.step ? "active" : ""} ${doneFlags[i] ? "done" : ""}" data-step="${i}" ${i === this.step ? 'aria-current="step"' : ""}><span class="tdot"></span>${label}</button>`;
     }).join("");
     $$("#chTabs .ch-tab").forEach(b => b.addEventListener("click", () => this.go(parseInt(b.dataset.step, 10))));
+    $("#chNext").textContent = this.nextLabel();
+  },
+
+  /* The lesson after this one, or the dragon after the last lesson, once this lesson is done. */
+  nextLesson() {
+    if (!game.isDone(this.ch.id)) return null;
+    const next = CHAMBERS[game.idx(this.ch.id) + 1];
+    if (next) return { label: `Start Lesson ${next.num} →`, href: "#/chamber/" + next.id };
+    return game.dragonUnlocked() ? { label: "Face the dragon →", href: "#/dragon" } : null;
+  },
+
+  nextLabel() {
+    if (this.step < 4) return `Next: ${STEP_NAMES[this.step + 1]} →`;
+    const next = this.nextLesson();
+    return next ? next.label : "All lessons →";
   },
 
   go(step) {
@@ -625,29 +652,57 @@ const chamberView = {
     else quiz.mount(stage, ch);
     this.refreshHeader();
     $("#chPrev").style.visibility = s > 0 ? "visible" : "hidden";
-    const nextLabels = ["Next scroll →", "Next scroll →", "Begin the trial →", "Take the checkpoint →", "Return to the map →"];
-    $("#chNext").textContent = nextLabels[s];
     sigils.place();
   },
 
   renderScroll(stage, i) {
     const ch = this.ch, sc = ch.scrolls[i];
+    if (i === 0 && !game.isDone(ch.id)) {
+      stage.insertAdjacentHTML("beforeend", `<p class="ch-guide"><strong>How this lesson works:</strong> <span>read three short scrolls, do one activity, then take a four-question quiz. Click any word with a dotted underline to see what it means.</span></p>`);
+    }
     const el = document.createElement("article");
     el.className = "parchment";
     el.innerHTML = `
-      <p class="scroll-kicker">${esc(ch.name)} · Scroll ${["I", "II", "III"][i]} of III</p>
+      <p class="scroll-kicker">Scroll ${i + 1} of 3<span class="read-time"></span></p>
       <h2 class="scroll-title">${esc(sc.title)}</h2>
       <div class="scroll-body">${sc.body}</div>
       <div class="scroll-seal"><span class="wax">${ch.num}</span><span id="sealText"></span></div>`;
     stage.appendChild(el);
+    this.foldExtras($(".scroll-body", el));
+    $(".read-time", el).textContent = ` · about ${this.readMinutes($(".scroll-body", el))} min`;
     $$(".widget", el).forEach(w => { const fn = WIDGETS[w.dataset.widget]; if (fn) fn(w); });
     const p = store.ch(ch.id);
     const first = !p.read[i];
     p.read[i] = true;
     store.save();
-    $("#sealText", el).textContent = first ? "Scroll sealed into your memory. +5 gold" : "You have already studied this scroll.";
+    $("#sealText", el).textContent = first ? "Scroll finished. +5 gold" : "You have already read this scroll.";
     if (first) setTimeout(() => game.award(`read-${ch.id}-${i}`, 5, $(".wax", el)), 500);
     game.check(ch.id);
+  },
+
+  /* Tuck each "Going deeper" section into a closed box, so the main lesson stays short. */
+  foldExtras(body) {
+    const tag = "Going deeper: ";
+    $$("h3", body).filter(h => h.textContent.startsWith(tag)).forEach(h => {
+      const box = document.createElement("details");
+      box.className = "deeper";
+      const title = h.textContent.slice(tag.length);
+      box.innerHTML = `<summary><span class="deeper-tag">Optional</span><span></span></summary><div class="deeper-body"><p class="deeper-note">Extra detail for curious minds. This part is not on the quiz.</p></div>`;
+      box.querySelector("summary span:last-child").textContent = title.charAt(0).toUpperCase() + title.slice(1);
+      let n = h.nextElementSibling;
+      while (n && n.tagName !== "H3" && !n.classList.contains("check")) {
+        const after = n.nextElementSibling;
+        box.lastElementChild.appendChild(n);
+        n = after;
+      }
+      h.replaceWith(box);
+    });
+  },
+
+  readMinutes(body) {
+    const copy = body.cloneNode(true);
+    $$("svg, details, .widget", copy).forEach(x => x.remove());
+    return Math.max(1, Math.round(copy.textContent.trim().split(/\s+/).length / 150));
   },
 
   renderTrial(stage) {
@@ -656,13 +711,13 @@ const chamberView = {
     el.className = "trial";
     el.innerHTML = `
       <div class="trial-head"><span class="trial-badge">${icon(ch.icon)}</span>
-        <div><p class="eyebrow">The Trial of ${esc(ch.short)}</p><h2>${esc(t.title)}</h2><p>${esc(t.intro)}</p></div></div>
+        <div><p class="eyebrow">Activity</p><h2>${esc(t.title)}</h2><p>${esc(t.intro)}</p></div></div>
       <div class="trial-body"></div>
       <div class="trial-foot"></div>`;
     stage.appendChild(el);
     const body = $(".trial-body", el), foot = $(".trial-foot", el);
     const p = store.ch(ch.id);
-    const showDone = () => { foot.innerHTML = `<div class="trial-done-banner">${icon("check")}<span>Trial complete! You may replay it any time for practice.</span></div>`; };
+    const showDone = () => { foot.innerHTML = `<div class="trial-done-banner">${icon("check")}<span>Activity complete! You can redo it any time for practice.</span></div>`; };
     if (p.trial) showDone();
     const done = () => {
       if (!store.ch(ch.id).trial) {
@@ -683,7 +738,7 @@ const chamberView = {
     $("#chPrev").addEventListener("click", () => this.go(this.step - 1));
     $("#chNext").addEventListener("click", () => {
       if (this.step < 4) this.go(this.step + 1);
-      else location.hash = "#/map";
+      else { const next = this.nextLesson(); location.hash = next ? next.href : "#/map"; }
     });
     window.addEventListener("resize", () => { if (this.resizeHook) this.resizeHook(); });
   }
@@ -959,7 +1014,7 @@ const TRIALS = {
       }));
     });
     status();
-    if (finished) el.insertAdjacentHTML("afterbegin", `<p class="trial-status" style="margin:0 0 12px">You've already passed this trial. Sort again for practice.</p>`);
+    if (finished) el.insertAdjacentHTML("afterbegin", `<p class="trial-status" style="margin:0 0 12px">You have already finished this activity. Sort again for practice.</p>`);
   },
 
   forge(el, ch, done) {
@@ -1442,7 +1497,7 @@ const quiz = {
       const q = qs[k];
       const order = shuffle(q.choices.map((c, i) => i));
       box.innerHTML = `
-        <div class="quiz-top"><p class="eyebrow">Checkpoint · Question ${k + 1} of ${qs.length}</p>
+        <div class="quiz-top"><p class="eyebrow">Question ${k + 1} of ${qs.length}</p>
           <div class="quiz-pips">${qs.map((_, i) => `<span class="${marks[i] || (i === k ? "now" : "")}"></span>`).join("")}</div></div>
         <h2 class="quiz-q">${esc(q.q)}</h2>
         <div class="choices">${order.map((ci, n) => `<button type="button" class="choice" data-ci="${ci}"><span class="letter">${"ABCD"[n]}</span><span>${esc(q.choices[ci])}</span></button>`).join("")}</div>
@@ -1476,15 +1531,18 @@ const quiz = {
       const p = store.ch(ch.id);
       const passed = score >= 3;
       if (score > p.best) { p.best = score; store.save(); }
+      const todo = [...p.read, p.trial].indexOf(false);
+      const goto = passed ? todo : 0;
       const star = '<path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z"/>';
       box.innerHTML = `
         <div class="result">
           <div class="result-stars">${qs.map((_, i) => `<svg viewBox="0 0 24 24" class="${i < score ? "on" : ""}" style="animation-delay:${i * 0.15}s">${star}</svg>`).join("")}</div>
-          <h2>${score === 4 ? "A flawless recital!" : passed ? "Checkpoint cleared!" : "The gate holds firm"}</h2>
-          <p>You answered ${score} of ${qs.length} correctly. ${passed ? (score < 4 ? "Retry any time to earn the perfect-score bonus." : "") : "You need 3 of 4 to clear this checkpoint. Review the scrolls and try again."}</p>
-          <div class="btn-row center"><button type="button" class="btn btn-ghost" id="qRetry">Retry checkpoint</button>
-            <a class="btn btn-gold" href="#/map">Return to the map</a></div>
+          <h2>${score === 4 ? "Perfect score!" : passed ? "You passed the quiz!" : "Not quite yet"}</h2>
+          <p>You answered ${score} of ${qs.length} correctly. ${passed ? (score < 4 ? "Retry any time to earn the perfect-score bonus." : "") : "You need 3 of 4 to pass. Look over the scrolls, then try again."}${passed && todo >= 0 ? " One thing left: finish the other steps to complete this lesson." : ""}</p>
+          <div class="btn-row center"><button type="button" class="btn btn-ghost" id="qRetry">Retry quiz</button>
+            ${goto >= 0 ? `<button type="button" class="btn btn-gold" id="qGoto">${passed ? `Go to ${STEP_NAMES[goto]}` : "Review the scrolls"}</button>` : ""}</div>
         </div>`;
+      if (goto >= 0) $("#qGoto", box).addEventListener("click", () => chamberView.go(goto));
       $("#qRetry", box).addEventListener("click", () => { k = 0; score = 0; marks.length = 0; render(); });
       if (passed) sfx.fanfare(); else sfx.bad();
       if (score === 4) {
@@ -1509,11 +1567,11 @@ const dragon = {
     this.stop();
     $("#battle").hidden = true; $("#battleEnd").hidden = true; $("#dragonGate").hidden = false;
     const open = game.dragonUnlocked();
-    $("#dgTitle").textContent = !open ? "The keep is sealed" : store.s.dragon.defeated ? "Vortigrax has returned for a rematch" : "Vortigrax awaits";
-    $("#dgText").textContent = !open ? `Conquer all eight chambers to break the final seal. You have conquered ${game.doneCount()} of 8.` : "Steel yourself, knight. Every lie he breathes can be broken by what you learned in the chambers below.";
+    $("#dgTitle").textContent = !open ? "The keep is locked" : store.s.dragon.defeated ? "Vortigrax has returned for a rematch" : "Vortigrax awaits";
+    $("#dgText").textContent = !open ? `Finish all eight lessons to unlock the battle. You have finished ${game.doneCount()} of 8.` : "You are ready, knight. Every question comes from a lesson you have already finished.";
     const b = $("#battleStart");
     b.classList.toggle("is-locked", !open);
-    b.textContent = store.s.dragon.defeated ? "Rematch" : "Enter the Keep";
+    b.textContent = store.s.dragon.defeated ? "Battle again" : "Start the battle";
     $("#timerToggle").checked = store.s.timer !== false;
   },
 
@@ -1648,8 +1706,8 @@ const dragon = {
       const end = $("#battleEnd"); end.hidden = false;
       $("#beIcon").innerHTML = `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#9c1f33"/><circle cx="60" cy="60" r="44" fill="none" stroke="#e8b04b" stroke-width="2" stroke-dasharray="3 4"/><g transform="translate(30,30) scale(2.5)" fill="none" stroke="#f6cf7a" stroke-width="1.6" stroke-linejoin="round">${ICON.sword}</g></svg>`;
       $("#beTitle").textContent = "Vortigrax is vanquished!";
-      $("#beText").textContent = `${first ? "The Dragon of False Information crashes from the keep, and the Citadel is free. " : "You have bested the dragon once again. "}You finished with ${this.shields} of 3 shields and a best streak of ${this.maxStreak}. Your Certificate of Knighthood awaits in the Hall of Honors.`;
-      $("#beActions").innerHTML = `<a class="btn btn-gold btn-lg" href="#/honors">Claim your certificate</a><a class="btn btn-ghost btn-lg" href="#/map">Castle map</a>`;
+      $("#beText").textContent = `${first ? "The Dragon of False Information crashes from the keep, and the Citadel is free. " : "You have bested the dragon once again. "}You finished with ${this.shields} of 3 shields and a best streak of ${this.maxStreak}. Your Certificate of Knighthood is waiting on the My Progress page.`;
+      $("#beActions").innerHTML = `<a class="btn btn-gold btn-lg" href="#/honors">Get your certificate</a><a class="btn btn-ghost btn-lg" href="#/map">All lessons</a>`;
       router.onLeave(() => {});
     }, 2600);
   },
@@ -1660,8 +1718,8 @@ const dragon = {
     const end = $("#battleEnd"); end.hidden = false;
     $("#beIcon").innerHTML = `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#2f355c"/><g transform="translate(30,30) scale(2.5)" fill="none" stroke="#e0485f" stroke-width="1.6" stroke-linejoin="round">${ICON.dragon}</g></svg>`;
     $("#beTitle").textContent = "The keep has fallen... for now";
-    $("#beText").textContent = "Vortigrax broke all three of your shields. Every great knight loses a battle before winning the war. Review the chambers whose lies tricked you, then try again.";
-    $("#beActions").innerHTML = `<button type="button" class="btn btn-ember btn-lg" id="retryBattle">Try again</button><a class="btn btn-ghost btn-lg" href="#/map">Review on the map</a>`;
+    $("#beText").textContent = "Vortigrax broke all three of your shields. That is okay! Look over the lessons that tricked you, then try again.";
+    $("#beActions").innerHTML = `<button type="button" class="btn btn-ember btn-lg" id="retryBattle">Try again</button><a class="btn btn-ghost btn-lg" href="#/map">Review lessons</a>`;
     $("#retryBattle").addEventListener("click", () => this.start());
   },
 
@@ -1836,7 +1894,7 @@ const lexicon = {
     const list = LEXICON.filter(([term, def, chId]) => (this.filter === "all" || chId === this.filter) && (!q || term.toLowerCase().includes(q) || def.toLowerCase().includes(q)));
     $("#lexGrid").innerHTML = list.length ? list.map(([term, def, chId]) => {
       const ch = CHAMBERS[game.idx(chId)];
-      return `<button type="button" class="lex-card" style="--c:${ch.color}" aria-expanded="false" data-term="${esc(term)}"><strong>${esc(term)}</strong><small>Chamber ${ch.num} · ${esc(ch.short)}</small><p>${esc(def)}</p></button>`;
+      return `<button type="button" class="lex-card" style="--c:${ch.color}" aria-expanded="false" data-term="${esc(term)}"><strong>${esc(term)}</strong><small>Lesson ${ch.num} · ${esc(ch.short)}</small><p>${esc(def)}</p></button>`;
     }).join("") : `<p class="lex-empty">No words match your search.</p>`;
     $$(".lex-card").forEach(card => card.addEventListener("click", () => {
       const open = card.classList.toggle("open");
@@ -1874,7 +1932,7 @@ const honors = {
     $("#certDate").textContent = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
     const open = this.unlocked();
     $("#certStage").classList.toggle("locked", !open);
-    $("#certNote").textContent = open ? (store.s.dragon.defeated ? "Your certificate is unsealed. Enter your name, then print it (choose landscape, or save as PDF)." : "Evaluator preview: the certificate is shown unlocked.") : "Your certificate unlocks after you defeat Vortigrax in the Dragon's Keep.";
+    $("#certNote").textContent = open ? (store.s.dragon.defeated ? "Your certificate is ready. Enter your name, then print it (choose landscape, or save as PDF)." : "Evaluator preview: the certificate is shown unlocked.") : "Your certificate unlocks after you defeat Vortigrax in the Dragon's Keep.";
     $("#printBtn").classList.toggle("is-locked", !open);
   },
   init() {
@@ -1917,8 +1975,8 @@ const companions = {
     const n = game.doneCount();
     const p = $(`.comp-card[data-comp="prince"] .comp-greet`);
     const q = $(`.comp-card[data-comp="princess"] .comp-greet`);
-    if (p) p.textContent = n === 0 ? "Welcome, traveler. Lower the drawbridge and begin in the Gatehouse." : `Welcome back, traveler. ${n} of ${CHAMBERS.length} chambers are conquered.`;
-    if (q) q.textContent = store.s.dragon.defeated ? "Vortigrax is defeated, and the realm sings your name!" : n === 0 ? "Each chamber teaches one secret of AI. Every knight starts at the gate." : "Keep going. The dragon waits in the highest keep.";
+    if (p) p.textContent = n === 0 ? "Welcome, traveler! Start with Lesson 1, the Gatehouse." : `Welcome back, traveler! You have finished ${n} of ${CHAMBERS.length} lessons.`;
+    if (q) q.textContent = store.s.dragon.defeated ? "Vortigrax is defeated, and the realm sings your name!" : n === 0 ? "Take your time. Every knight starts as a beginner." : "Keep going. The dragon waits in the highest keep.";
   },
 
   init() {
@@ -1981,7 +2039,7 @@ const sigils = {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "sigil";
-    b.setAttribute("aria-label", "A hidden sigil. Find it to add to your count.");
+    b.setAttribute("aria-label", "A hidden gem. Click it to collect it.");
     b.title = "Something glimmers here";
     b.innerHTML = "<span></span>";
     b.style.cssText += SIGIL_POS[key] ? ";" + SIGIL_POS[key] : "";
@@ -1996,34 +2054,18 @@ const sigils = {
     btn.remove();
     sfx.good();
     const counter = $("#sigilCount");
+    const purse = $("#purse");
     this.updateCount();
     counter.classList.remove("bump"); void counter.offsetWidth; counter.classList.add("bump");
     const found = store.s.sigils.length;
     if (found < this.total) {
-      ui.toast("A hidden sigil", `You have found ${found} of ${this.total}.`, "star");
+      ui.toast("You found a hidden gem", `You have found ${found} of ${this.total}.`, "star");
     } else {
-      game.award("sigils-all", 150, counter);
+      game.award("sigils-all", 150, purse);
       game.unlock("relics");
       sfx.fanfare();
-      ui.toast("Every sigil found", "The Citadel rewards a true Relic Hunter with 150 gold.", "crown");
+      ui.toast("Every gem found", "The Citadel rewards a true Relic Hunter with 150 gold.", "crown");
     }
-  }
-};
-
-const wingUI = {
-  render() {
-    const band = $("#wingBand");
-    if (band) band.innerHTML = `<p class="eyebrow wb-intro">Three wings, eight chambers</p>` + WINGS.map(w => {
-      const list = CHAMBERS.filter(c => c.wing === w.id);
-      return `<div class="wb-card" style="--wc:${w.color}">
-        <span class="wb-num">Wing ${w.num}</span>
-        <h3>${esc(w.short)}</h3>
-        <p class="wb-req">${esc(w.req)}</p>
-        <ul>${list.map(c => `<li><b>${esc(c.num)}</b>${esc(c.short)}</li>`).join("")}</ul>
-      </div>`;
-    }).join("");
-    const lg = $("#wingLegend");
-    if (lg) lg.innerHTML = WINGS.map(w => `<span class="wl-chip" style="--wc:${w.color}"><b>Wing ${w.num}</b>${esc(w.short)}</span>`).join("");
   }
 };
 
@@ -2071,7 +2113,6 @@ window.addEventListener("DOMContentLoaded", () => {
   ui.initSettings();
   home.init();
   companions.init();
-  wingUI.render();
   sigils.updateCount();
   mapView.init();
   chamberView.init();
