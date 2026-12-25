@@ -837,13 +837,13 @@ const lab = {
 
   renderPicker() {
     const n = LAB_MODELS.filter(m => this.explored(m.id)).length;
-    $("#labCount").textContent = `${n} of ${LAB_MODELS.length} models explored`;
+    $("#labCount").textContent = `${n} of ${LAB_MODELS.length} experiments done`;
     $("#labMeter").style.width = (n / LAB_MODELS.length * 100) + "%";
     $("#labPicker").innerHTML = LAB_MODELS.map((m, i) => {
       const w = WINGS.find(x => x.id === m.wing);
       return `<button type="button" class="lab-card ${m.id === this.cur ? "on" : ""} ${this.explored(m.id) ? "done" : ""}" data-id="${m.id}" style="--wc:${w.color}" aria-pressed="${m.id === this.cur}">
         <span class="lab-card-ico">${icon(m.icon)}</span>
-        <span class="lab-card-txt"><small>Model ${i + 1} · ${esc(w.short)}</small><strong>${esc(m.name)}</strong></span>
+        <span class="lab-card-txt"><small>Experiment ${i + 1} · ${esc(w.short)}</small><strong>${esc(m.name)}</strong></span>
         <span class="lab-card-check" aria-label="${this.explored(m.id) ? "explored" : ""}">${this.explored(m.id) ? icon("check") : ""}</span></button>`;
     }).join("");
     $$("#labPicker .lab-card").forEach(b => b.addEventListener("click", () => { sfx.click(); this.open(b.dataset.id, true); }));
@@ -863,14 +863,16 @@ const lab = {
     panel.innerHTML = `
       <div class="lab-head">
         <span class="lab-head-ico">${icon(m.icon)}</span>
-        <div><p class="eyebrow">Model ${idx + 1} of ${LAB_MODELS.length} · Wing ${w.num}: ${esc(w.short)}</p><h3>${esc(m.name)}</h3><p>${esc(m.what)}</p></div>
+        <div><p class="eyebrow">Experiment ${idx + 1} of ${LAB_MODELS.length} · ${esc(w.short)}</p><h3>${esc(m.name)}</h3><p>${esc(m.what)}</p></div>
       </div>
       <div class="lab-goal ${this.explored(id) ? "met" : ""}" id="labGoal"><span class="lab-goal-ico">${icon(this.explored(id) ? "check" : "target")}</span><span id="labGoalText"><b>${this.explored(id) ? "Goal complete:" : "Goal (+15 gold):"}</b> ${esc(m.goal)}</span></div>
+      <div class="lab-notes lab-steps">
+        <div class="lab-try"><h4>Follow these steps</h4><ol>${m.tryList.map(t => `<li>${t}</li>`).join("")}</ol></div>
+      </div>
       <div class="lab-stage" id="labStage"></div>
-      <div class="lab-notes">
-        <div class="lab-try"><h4>Try this</h4><ol>${m.tryList.map(t => `<li>${t}</li>`).join("")}</ol></div>
+      <div class="lab-notes lab-why">
         <div class="lab-explain"><h4>What's happening</h4>${m.explain}
-          <a class="lab-link" href="#/chamber/${ch.id}">Learn more in ${esc(ch.name)} (Chamber ${ch.num}) →</a></div>
+          <a class="lab-link" href="#/chamber/${ch.id}">Learn more in Lesson ${ch.num}: ${esc(ch.name)} →</a></div>
       </div>
       <div class="lab-nav">
         <button type="button" class="btn btn-ghost btn-sm" id="labPrev" ${idx === 0 ? "disabled" : ""}>← ${idx > 0 ? esc(LAB_MODELS[idx - 1].name) : ""}</button>

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nexus Citadel | Conquer the Castle, Master AI</title>
-  <meta name="description" content="Nexus Citadel is a castle-themed, gamified journey through artificial intelligence for high school students. Explore three wings (AI foundations, practical tools and techniques, and ethics) across eight chambers, earn gold, defeat the dragon Vortigrax, and print your certificate of knighthood.">
+  <meta name="description" content="Nexus Citadel is a castle-themed, gamified journey through artificial intelligence for high school students. Take eight short lessons on how AI works, how to use AI tools well, and how to use them fairly, then defeat the dragon Vortigrax, and print your certificate of knighthood.">
   <meta name="theme-color" content="#0b0d1c">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,18 +30,13 @@
 
     <nav class="nav" aria-label="Primary">
       <a href="#/home" data-route="home">Home</a>
-      <a href="#/map" data-route="map">Castle Map</a>
+      <a href="#/map" data-route="map">Lessons</a>
       <a href="#/lab" data-route="lab">AI Lab</a>
-      <a href="#/lexicon" data-route="lexicon">Lexicon</a>
-      <a href="#/honors" data-route="honors">Hall of Honors</a>
-      <a href="#/refs" data-route="refs">References</a>
+      <a href="#/lexicon" data-route="lexicon">Glossary</a>
+      <a href="#/honors" data-route="honors">My Progress</a>
     </nav>
 
     <div class="hud">
-      <div class="sigil-count" id="sigilCount" title="Hidden sigils you have found. Find all ten for a reward.">
-        <span class="sigil-gem" aria-hidden="true"></span>
-        <span class="sigil-text"><strong id="sigilNum">0</strong>/10<small>sigils</small></span>
-      </div>
       <a href="#/honors" class="purse" id="purse" title="Your gold and rank">
         <span class="coin" aria-hidden="true"></span>
         <span class="purse-text"><strong id="hudGold">0</strong><small id="hudRank">Peasant</small></span>
@@ -66,18 +61,11 @@
         <div class="hero-copy">
           <p class="eyebrow">A quest for curious minds</p>
           <h1 id="homeTitle" class="hero-title">Learn how AI really works.<br><span>Then beat the dragon.</span></h1>
-          <p class="hero-lead">Nexus Citadel is a castle-themed course about artificial intelligence (AI). The course has three wings and eight chambers. Each chamber contains reading scrolls, a hands-on activity, and a quiz. At the end, you face Vortigrax, a dragon made of false information, and use what you have learned to defeat him.</p>
+          <p class="hero-lead">Explore a castle, take 8 short lessons about artificial intelligence (AI), and use what you learn to beat a dragon made of false information. You do not need any experience with AI or coding.</p>
           <div class="hero-actions">
-            <button type="button" class="btn btn-gold btn-lg" id="enterBtn">Lower the Drawbridge</button>
-            <a class="btn btn-ghost btn-lg" href="#journey">See the journey</a>
+            <button type="button" class="btn btn-gold btn-lg" id="enterBtn">Start Lesson 1</button>
+            <a class="btn btn-ghost btn-lg" href="#journey">See all lessons</a>
           </div>
-          <ul class="hero-facts">
-            <li><strong>8</strong> chambers</li>
-            <li><strong>8</strong> chamber trials</li>
-            <li><strong>10</strong> AI Lab models</li>
-            <li><strong>1</strong> dragon</li>
-            <li><strong>1</strong> certificate to print</li>
-          </ul>
         </div>
 
         <div class="hero-scene" aria-hidden="true">
@@ -142,10 +130,39 @@
         </div>
       </div>
 
-      <div class="wrap wing-band" id="wingBand" aria-label="The three wings of the Citadel"></div>
+      <div class="wrap section how-it-works">
+        <div class="section-head center">
+          <h2>How each lesson works</h2>
+        </div>
+        <ol class="how-grid">
+          <li class="how-card">
+            <span class="how-num" aria-hidden="true">1</span>
+            <h3>Read</h3>
+            <p>Read three short scrolls. Each one starts with a quick summary.</p>
+          </li>
+          <li class="how-card">
+            <span class="how-num" aria-hidden="true">2</span>
+            <h3>Try</h3>
+            <p>Practice the idea in a hands-on activity.</p>
+          </li>
+          <li class="how-card">
+            <span class="how-num" aria-hidden="true">3</span>
+            <h3>Quiz</h3>
+            <p>Get 3 of 4 questions right to unlock the next lesson. You can retry as often as you like.</p>
+          </li>
+        </ol>
+      </div>
+
+      <div class="wrap section" id="journey">
+        <div class="section-head center">
+          <h2>Your eight lessons</h2>
+          <p>Take them in order. Each lesson you finish opens the next door in the castle.</p>
+        </div>
+        <ol class="journey-grid" id="journeyGrid"></ol>
+      </div>
 
       <div class="wrap companions" aria-label="Your royal companions">
-        <p class="eyebrow comp-intro">Your royal companions</p>
+        <p class="eyebrow comp-intro">Tips from your royal companions</p>
         <div class="comp-grid">
           <article class="comp-card" data-comp="prince" style="--cc:#4d7fe0">
             <div class="comp-art" aria-hidden="true">
@@ -195,52 +212,19 @@
           </article>
         </div>
       </div>
-
-      <div class="wrap section" id="journey">
-        <div class="section-head center">
-          <p class="eyebrow">The Journey</p>
-          <h2>Three wings. Eight chambers. One dragon.</h2>
-          <p>The course is organized into three wings: how AI works, how to use AI tools effectively, and how to use AI fairly and honestly. Each chamber contains three reading scrolls, one hands-on activity, and a short quiz. Completing a chamber unlocks the next one.</p>
-        </div>
-        <ol class="journey-grid" id="journeyGrid"></ol>
-      </div>
-
-      <div class="wrap section">
-        <div class="how-grid">
-          <div class="how-card">
-            <span class="how-ico coin-ico" aria-hidden="true"></span>
-            <h3>Earn gold</h3>
-            <p>You earn gold for every scroll you read, every trial you complete, and every correct answer. Gold also raises your rank, from Peasant all the way up to Guardian of the Citadel.</p>
-          </div>
-          <div class="how-card">
-            <span class="how-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2l3 6 6 .9-4.5 4.3 1 6.3L12 16.8 6.5 19.5l1-6.3L3 8.9 9 8z"/></svg></span>
-            <h3>Collect honors</h3>
-            <p>Unlock twelve achievements, ranging from Eagle Eye on the archery range to Unscathed in the battle against the dragon.</p>
-          </div>
-          <div class="how-card">
-            <span class="how-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h16v12H4z"/><path d="M8 20h8M12 16v4"/><circle cx="12" cy="10" r="3"/></svg></span>
-            <h3>Print your knighthood</h3>
-            <p>After you defeat Vortigrax, the Hall of Honors creates a personalized certificate that lists your rank and gold. You can print it.</p>
-          </div>
-        </div>
-        <div class="center"><a href="#/map" class="btn btn-gold btn-lg">Open the Castle Map</a></div>
-      </div>
     </section>
 
     <section class="view" id="view-map" aria-labelledby="mapTitle">
       <div class="wrap">
-        <div class="wing-legend" id="wingLegend" aria-label="The three wings of the Citadel"></div>
         <div class="map-head">
           <div class="section-head">
             <p class="eyebrow">The Castle Map</p>
-            <h2 id="mapTitle">Choose your next chamber</h2>
-            <p>The doors that glow are open to you. Completing a chamber breaks the seal on the next one. The dragon waits in the highest keep.</p>
+            <h2 id="mapTitle">Lessons</h2>
+            <p>The glowing door is your next lesson. Finish a lesson to unlock the one after it. The dragon waits at the end.</p>
           </div>
           <div class="map-progress panel">
-            <div class="mp-row"><span>Chambers conquered</span><strong><span id="mapDone">0</span> / 8</strong></div>
+            <div class="mp-row"><span>Lessons finished</span><strong><span id="mapDone">0</span> / 8</strong></div>
             <div class="meter"><span id="mapMeter"></span></div>
-            <div class="mp-row"><span>Rank</span><strong id="mapRank">Peasant</strong></div>
-            <div class="wing-progress" id="wingProgress"></div>
           </div>
         </div>
 
@@ -261,7 +245,7 @@
           </aside>
         </div>
 
-        <h3 class="log-title">Quest Log</h3>
+        <h3 class="log-title">All lessons</h3>
         <ol class="quest-log" id="questLog"></ol>
       </div>
     </section>
@@ -269,17 +253,17 @@
     <section class="view" id="view-chamber" aria-labelledby="chName">
       <div class="chamber-banner" id="chBanner">
         <div class="wrap chamber-banner-inner">
-          <a href="#/map" class="back-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Castle Map</a>
+          <a href="#/map" class="back-link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>All lessons</a>
           <div class="ch-medal" id="chMedal">I</div>
           <div class="ch-titles">
             <p class="eyebrow" id="chTopic">Wing</p>
-            <h1 id="chName">Choose a chamber</h1>
+            <h1 id="chName">Choose a lesson</h1>
           </div>
-          <div class="ch-progress"><span id="chProgText">0 of 5 complete</span><div class="meter"><span id="chMeter"></span></div></div>
+          <div class="ch-progress"><span id="chProgText">0 of 5 steps done</span><div class="meter"><span id="chMeter"></span></div></div>
         </div>
       </div>
       <div class="wrap chamber-wrap">
-        <nav class="ch-tabs" id="chTabs" aria-label="Chamber sections"></nav>
+        <nav class="ch-tabs" id="chTabs" aria-label="Steps in this lesson"></nav>
         <div class="ch-stage" id="chStage" aria-live="polite"></div>
         <div class="ch-nav">
           <button type="button" class="btn btn-ghost" id="chPrev">&larr; Previous</button>
@@ -293,7 +277,7 @@
         <div class="section-head center">
           <p class="eyebrow ember">The Highest Keep</p>
           <h2 id="dragonTitle">The Siege of Vortigrax</h2>
-          <p>The Dragon of False Information circles the keep. Each of his attacks is a lie about AI. Answer the question correctly to counter the attack, and your knowledge will defeat him.</p>
+          <p>The Dragon of False Information circles the keep. This is the final quiz, in the form of a battle. Answer questions about AI correctly to strike him.</p>
         </div>
 
         <div class="panel dragon-gate" id="dragonGate">
@@ -301,17 +285,17 @@
             <svg viewBox="0 0 200 140"><path d="M20 110 q40-70 80-40 q20-50 60-40 q-20 10-24 30 q30-10 44 10 q-30-4-44 14 q10 20-6 40 q-6-24-30-24 q-30 20-80 10z" fill="#b3263e"/><circle cx="150" cy="44" r="4" fill="#f6cf7a"/></svg>
           </div>
           <div class="dg-text">
-            <h3 id="dgTitle">The keep is sealed</h3>
-            <p id="dgText">Complete all eight chambers to break the final seal.</p>
+            <h3 id="dgTitle">The keep is locked</h3>
+            <p id="dgText">Finish all eight lessons to unlock the battle.</p>
             <ul class="dg-rules">
-              <li>Vortigrax attacks with one lie from each chamber you have completed.</li>
-              <li>Choose the correct counter-spell to strike him. Three correct answers in a row land a critical hit.</li>
-              <li>A wrong answer, or running out of time, breaks one of your three shields.</li>
+              <li>You get at least one question from each lesson.</li>
+              <li>A correct answer hits the dragon. Three in a row hit extra hard.</li>
+              <li>A wrong answer, or running out of time, breaks one of your three shields. You can always try again.</li>
             </ul>
-            <label class="toggle"><input type="checkbox" id="timerToggle" checked> <span>Use the spell timer (shorter at higher ranks)</span></label>
+            <label class="toggle"><input type="checkbox" id="timerToggle" checked> <span>Use a timer (turn this off for a calmer battle)</span></label>
             <div class="btn-row">
-              <button type="button" class="btn btn-ember btn-lg" id="battleStart">Enter the Keep</button>
-              <a class="btn btn-ghost btn-lg" href="#/map" id="dgBack">Back to the map</a>
+              <button type="button" class="btn btn-ember btn-lg" id="battleStart">Start the battle</button>
+              <a class="btn btn-ghost btn-lg" href="#/map" id="dgBack">Back to lessons</a>
             </div>
           </div>
         </div>
@@ -333,7 +317,7 @@
             <div class="timer-ring" id="timerRing" hidden><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" class="tr-bg"/><circle cx="20" cy="20" r="17" class="tr-fg" id="timerArc"/></svg><span id="timerNum">30</span></div>
             <div class="streak" id="streak" hidden></div>
           </div>
-          <h3 class="spell-q" id="spellQ">Choose your counter-spell</h3>
+          <h3 class="spell-q" id="spellQ">Choose your answer</h3>
           <div class="spells" id="spells"></div>
           <p class="battle-log" id="battleLog" aria-live="polite"></p>
         </div>
@@ -353,10 +337,10 @@
           <div class="section-head">
             <p class="eyebrow">The AI Lab</p>
             <h2 id="labTitle">See how AI works, live</h2>
-            <p>The Citadel's alchemists built ten interactive models. Drag, click, and slide them to watch AI learn, make decisions, and make mistakes. Each model has a goal worth 15 gold.</p>
+            <p>Pick an experiment, then follow the steps to see AI learn, decide, and make mistakes. You can use the lab at any time, in any order.</p>
           </div>
           <div class="panel lab-progress">
-            <div class="mp-row"><span>Your progress</span><strong id="labCount">0 of 10 models explored</strong></div>
+            <div class="mp-row"><span>Your progress</span><strong id="labCount">0 of 12 experiments done</strong></div>
             <div class="meter"><span id="labMeter"></span></div>
           </div>
         </div>
@@ -368,13 +352,13 @@
     <section class="view" id="view-lexicon" aria-labelledby="lexTitle">
       <div class="wrap">
         <div class="section-head">
-          <p class="eyebrow">The Lexicon</p>
+          <p class="eyebrow">Glossary</p>
           <h2 id="lexTitle">Words to know</h2>
-          <p>Every key term from the eight chambers, explained in plain language. Click a word to reveal its meaning.</p>
+          <p>Every key word from the lessons, in plain language. Click a word to see what it means.</p>
         </div>
         <div class="lex-tools">
-          <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="lexSearch" aria-label="Search the lexicon"></label>
-          <div class="lex-filter" id="lexFilter"></div>
+          <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="lexSearch" aria-label="Search the glossary"></label>
+          <div class="lex-filter-row"><span id="lexFilterLabel">Words from lesson:</span><div class="lex-filter" id="lexFilter" role="group" aria-labelledby="lexFilterLabel"></div></div>
         </div>
         <div class="lex-grid" id="lexGrid"></div>
       </div>
@@ -384,7 +368,8 @@
       <div class="wrap">
         <div class="section-head">
           <p class="eyebrow">The Hall of Honors</p>
-          <h2 id="honTitle">Your legend so far</h2>
+          <h2 id="honTitle">My progress</h2>
+          <p>You earn gold for readings, activities, and correct answers. More gold means a higher rank. Your progress saves in this browser.</p>
         </div>
 
         <div class="honors-top">
@@ -399,12 +384,19 @@
             <div class="rank-gold"><span class="coin big" aria-hidden="true"></span><strong id="honGold">0</strong><small>gold</small></div>
           </div>
           <div class="panel">
-            <span class="hud-label">Chamber crests</span>
+            <span class="hud-label">Lessons finished</span>
             <div class="crest-row" id="crestRow"></div>
+            <div class="sigil-row">
+              <div class="sigil-count" id="sigilCount">
+                <span class="sigil-gem" aria-hidden="true"></span>
+                <span class="sigil-text"><strong id="sigilNum">0</strong>/10</span>
+              </div>
+              <p>Bonus: click the glowing gems hidden around the site. Find all ten for extra gold.</p>
+            </div>
           </div>
         </div>
 
-        <h3 class="sub-title">Achievements</h3>
+        <h3 class="sub-title">Badges</h3>
         <div class="ach-grid" id="achGrid"></div>
 
         <h3 class="sub-title" id="certHeading">Certificate of Knighthood</h3>
@@ -441,7 +433,7 @@
               </div>
             </div>
           </div>
-          <div class="cert-lock" id="certLock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Defeat Vortigrax to unseal your certificate</span></div>
+          <div class="cert-lock" id="certLock"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Defeat Vortigrax to unlock your certificate</span></div>
         </div>
       </div>
     </section>
@@ -496,11 +488,10 @@
 
   <nav class="tabbar" aria-label="Primary (mobile)">
     <a href="#/home" data-route="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V10l8-6 8 6v11h-5v-6H9v6z"/></svg>Home</a>
-    <a href="#/map" data-route="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9h3V6h3v3h4V6h3v3h3v12z"/><path d="M10 21v-5h4v5"/></svg>Map</a>
+    <a href="#/map" data-route="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9h3V6h3v3h4V6h3v3h3v12z"/><path d="M10 21v-5h4v5"/></svg>Lessons</a>
     <a href="#/lab" data-route="lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></svg>Lab</a>
-    <a href="#/lexicon" data-route="lexicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Lexicon</a>
-    <a href="#/honors" data-route="honors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v6a4 4 0 0 1-8 0z"/><path d="M8 5H4a4 4 0 0 0 4 4M16 5h4a4 4 0 0 1-4 4M12 13v4M8 21h8"/></svg>Honors</a>
-    <a href="#/refs" data-route="refs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/></svg>Sources</a>
+    <a href="#/lexicon" data-route="lexicon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Glossary</a>
+    <a href="#/honors" data-route="honors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v6a4 4 0 0 1-8 0z"/><path d="M8 5H4a4 4 0 0 0 4 4M16 5h4a4 4 0 0 1-4 4M12 13v4M8 21h8"/></svg>Progress</a>
   </nav>
 
   <div class="toasts" id="toasts" aria-live="polite"></div>

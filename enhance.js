@@ -3,12 +3,12 @@
    Loaded after script.js and lab.js. It wraps the existing objects, so the
    original game code stays as the user wrote it.
    Adds: search, Spanish interface, pop-up glossary terms, quiz links back to
-   scrolls, chamber checklist, review deck, rank-based battle timer, lesson
+   scrolls, quiz review checklist, review deck, rank-based battle timer, lesson
    sources in battle, spam filter and 3D network lab models, animated explainer,
    and motion effects. */
 
 const Enh = {
-  roman: ["I", "II", "III"],
+  nums: ["1", "2", "3"],
   lang() { return store.s && store.s.lang === "es" ? "es" : "en"; },
   t(s) { return Enh.lang() === "es" && Enh.ES[s] ? Enh.ES[s] : s; },
   review() { if (!Array.isArray(store.s.review)) store.s.review = []; return store.s.review; },
@@ -18,27 +18,57 @@ const Enh = {
 
 /* ---------- Spanish interface strings (exact text as shown on screen) ---------- */
 Enh.ES = {
-  "Home": "Inicio", "Castle Map": "Mapa del castillo", "Castle map": "Mapa del castillo", "AI Lab": "Laboratorio de IA",
-  "Lexicon": "Glosario", "Hall of Honors": "Salón de honores", "References": "Referencias", "References & Sources": "Referencias y fuentes",
-  "Map": "Mapa", "Lab": "Laboratorio", "Honors": "Honores", "Sources": "Fuentes",
+  "Quiz: get 3 of 4 right": "Cuestionario: acierta 3 de 4",
+  "Defeat Vortigrax to unlock your certificate": "Derrota a Vortigrax para desbloquear tu certificado",
+  "Welcome, traveler! Start with Lesson 1, the Gatehouse.": "¡Te damos la bienvenida! Empieza con la lección 1, la portería.",
+  "Take your time. Every knight starts as a beginner.": "Tómate tu tiempo. Todos los caballeros empiezan como principiantes.",
+  "You are ready, knight. Every question comes from a lesson you have already finished.": "Estás listo, caballero. Cada pregunta viene de una lección que ya terminaste.",
+  "The Dragon of False Information circles the keep. This is the final quiz, in the form of a battle. Answer questions about AI correctly to strike him.": "El Dragón de la Información Falsa rodea la torre. Este es el cuestionario final, en forma de batalla. Responde bien las preguntas sobre IA para golpearlo.",
+  "You get at least one question from each lesson.": "Recibes al menos una pregunta de cada lección.",
+  "A correct answer hits the dragon. Three in a row hit extra hard.": "Una respuesta correcta golpea al dragón. Tres seguidas golpean más fuerte.",
+  "A wrong answer, or running out of time, breaks one of your three shields. You can always try again.": "Una respuesta incorrecta, o quedarte sin tiempo, rompe uno de tus tres escudos. Siempre puedes intentarlo de nuevo.",
+  "If you miss a quiz question, it will show up here so you can practice it.": "Si fallas una pregunta, aparecerá aquí para que puedas practicarla.",
+  "Quiz questions you missed wait here. Answer one correctly to clear it.": "Las preguntas que fallaste esperan aquí. Responde una correctamente para quitarla.",
+  "Home": "Inicio",
+  "Castle Map": "Mapa del castillo",
+  "AI Lab": "Laboratorio de IA",
+  "Lexicon": "Glosario",
+  "Hall of Honors": "Salón de honores",
+  "References": "Referencias",
+  "References & Sources": "Referencias y fuentes",
+  "Map": "Mapa",
+  "Lab": "Laboratorio",
+  "Honors": "Honores",
+  "Sources": "Fuentes",
   "An Academy of Artificial Intelligence": "Una academia de inteligencia artificial",
   "A quest for curious minds": "Una misión para mentes curiosas",
-  "Learn how AI really works.": "Aprende cómo funciona realmente la IA.", "Then beat the dragon.": "Luego vence al dragón.",
-  "Nexus Citadel is a castle-themed course about artificial intelligence (AI). The course has three wings and eight chambers. Each chamber contains reading scrolls, a hands-on activity, and a quiz. At the end, you face Vortigrax, a dragon made of false information, and use what you have learned to defeat him.":
-    "Nexus Citadel es un curso sobre inteligencia artificial (IA) con temática de castillo. El curso tiene tres alas y ocho cámaras. Cada cámara incluye pergaminos de lectura, una actividad práctica y un cuestionario. Al final, te enfrentas a Vortigrax, un dragón hecho de información falsa, y usas lo que aprendiste para derrotarlo.",
-  "Lower the Drawbridge": "Baja el puente levadizo", "Return to the Citadel": "Vuelve a la Ciudadela", "See the journey": "Ver el recorrido",
-  "Open the Castle Map": "Abre el mapa del castillo", "chambers": "cámaras", "chamber trials": "pruebas de cámara",
-  "AI Lab models": "modelos del laboratorio de IA", "dragon": "dragón", "certificate to print": "certificado para imprimir",
-  "The Journey": "El recorrido", "Three wings. Eight chambers. One dragon.": "Tres alas. Ocho cámaras. Un dragón.",
-  "Earn gold": "Gana oro", "Collect honors": "Reúne honores", "Print your knighthood": "Imprime tu nombramiento",
-  "Three wings, eight chambers": "Tres alas, ocho cámaras", "Wing of Foundations": "Ala de los fundamentos",
-  "Foundations": "Fundamentos", "Tools & Techniques": "Herramientas y técnicas", "Ethics": "Ética",
-  "The Dragon's Keep": "La torre del dragón", "Dragon's Keep": "La torre del dragón",
-  "The Gatehouse": "La portería", "Gatehouse": "Portería", "The Armory": "La armería", "Armory": "Armería",
-  "The Training Grounds": "El campo de entrenamiento", "Training Grounds": "Campo de entrenamiento",
-  "The Great Hall": "El gran salón", "Great Hall": "Gran salón", "The Artificer's Workshop": "El taller del artífice",
-  "Artificer's Workshop": "Taller del artífice", "The Scriptorium": "El escritorio", "Scriptorium": "Escritorio",
-  "The Royal Court": "La corte real", "Royal Court": "Corte real", "The Treasury Vault": "La bóveda del tesoro", "Treasury Vault": "Bóveda del tesoro",
+  "Learn how AI really works.": "Aprende cómo funciona realmente la IA.",
+  "Then beat the dragon.": "Luego vence al dragón.",
+  "chambers": "cámaras",
+  "AI Lab models": "modelos del laboratorio de IA",
+  "dragon": "dragón",
+  "Wing of Foundations": "Ala de los fundamentos",
+  "Foundations": "Fundamentos",
+  "Tools & Techniques": "Herramientas y técnicas",
+  "Ethics": "Ética",
+  "The Dragon's Keep": "La torre del dragón",
+  "Dragon's Keep": "La torre del dragón",
+  "The Gatehouse": "La portería",
+  "Gatehouse": "Portería",
+  "The Armory": "La armería",
+  "Armory": "Armería",
+  "The Training Grounds": "El campo de entrenamiento",
+  "Training Grounds": "Campo de entrenamiento",
+  "The Great Hall": "El gran salón",
+  "Great Hall": "Gran salón",
+  "The Artificer's Workshop": "El taller del artífice",
+  "Artificer's Workshop": "Taller del artífice",
+  "The Scriptorium": "El escritorio",
+  "Scriptorium": "Escritorio",
+  "The Royal Court": "La corte real",
+  "Royal Court": "Corte real",
+  "The Treasury Vault": "La bóveda del tesoro",
+  "Treasury Vault": "Bóveda del tesoro",
   "What AI is and how machines learn": "Qué es la IA y cómo aprenden las máquinas",
   "How a computer neuron makes a decision": "Cómo una neurona artificial toma una decisión",
   "How a model learns from its mistakes": "Cómo aprende un modelo de sus errores",
@@ -48,43 +78,144 @@ Enh.ES = {
   "Fairness and the rules for AI": "Equidad y las reglas de la IA",
   "Keeping information and honesty safe": "Proteger la información y actuar con honestidad",
   "Start here. Learn what AI really is, and how a machine can learn from examples instead of only following fixed rules.": "Empieza aquí. Aprende qué es realmente la IA y cómo una máquina puede aprender de ejemplos en vez de seguir solo reglas fijas.",
-  "The Castle Map": "El mapa del castillo", "Choose your next chamber": "Elige tu próxima cámara",
-  "Chambers conquered": "Cámaras conquistadas", "Rank": "Rango", "Quest Log": "Diario de misiones",
-  "Enter": "Entrar", "Sealed": "Sellada", "Continue": "Continuar", "Enter chamber": "Entrar a la cámara",
-  "Revisit chamber": "Volver a la cámara", "Approach the keep": "Acercarse a la torre", "Rematch the dragon": "Revancha con el dragón",
-  "Vortigrax defeated": "Vortigrax derrotado", "The keep is open": "La torre está abierta",
-  "Chamber conquered": "Cámara conquistada", "Choose a chamber": "Elige una cámara", "Wing": "Ala",
-  "← Previous": "← Anterior", "Next →": "Siguiente →", "Next scroll →": "Siguiente pergamino →",
-  "Begin the trial →": "Comienza la prueba →", "Take the checkpoint →": "Haz el control →", "Return to the map →": "Vuelve al mapa →",
-  "Enter the Keep": "Entra a la torre", "Back to the map": "Vuelve al mapa", "The keep is sealed": "La torre está sellada",
-  "Vortigrax awaits": "Vortigrax te espera", "Try again": "Intentar de nuevo", "Review on the map": "Repasa en el mapa",
-  "Claim your certificate": "Reclama tu certificado", "Rematch": "Revancha", "Your shields": "Tus escudos",
-  "Choose your counter-spell": "Elige tu contrahechizo", "Vortigrax prepares a lie": "Vortigrax prepara una mentira",
-  "Use the spell timer (shorter at higher ranks)": "Usa el temporizador del hechizo (más corto en rangos altos)",
-  "The Siege of Vortigrax": "El asedio de Vortigrax", "The Highest Keep": "La torre más alta", "Battle result": "Resultado de la batalla",
-  "The AI Lab": "El laboratorio de IA", "See how AI works, live": "Mira cómo funciona la IA, en vivo", "Your progress": "Tu progreso",
-  "Try this": "Pruébalo", "What's happening": "Qué está pasando", "Goal (+15 gold):": "Meta (+15 de oro):", "Goal complete:": "Meta completada:",
+  "The Castle Map": "El mapa del castillo",
+  "Rank": "Rango",
+  "Enter": "Entrar",
+  "Continue": "Continuar",
+  "Vortigrax defeated": "Vortigrax derrotado",
+  "Wing": "Ala",
+  "← Previous": "← Anterior",
+  "Next →": "Siguiente →",
+  "Vortigrax awaits": "Vortigrax te espera",
+  "Try again": "Intentar de nuevo",
+  "Your shields": "Tus escudos",
+  "Vortigrax prepares a lie": "Vortigrax prepara una mentira",
+  "The Siege of Vortigrax": "El asedio de Vortigrax",
+  "The Highest Keep": "La torre más alta",
+  "Battle result": "Resultado de la batalla",
+  "The AI Lab": "El laboratorio de IA",
+  "See how AI works, live": "Mira cómo funciona la IA, en vivo",
+  "Your progress": "Tu progreso",
+  "What's happening": "Qué está pasando",
+  "Goal (+15 gold):": "Meta (+15 de oro):",
+  "Goal complete:": "Meta completada:",
   "Goal complete!": "¡Meta completada!",
-  "The Lexicon": "El glosario", "Words to know": "Palabras que debes conocer", "All": "Todas",
-  "Click a word to reveal its meaning.": "Haz clic en una palabra para ver su significado.",
-  "The Hall of Honors": "El salón de honores", "Your legend so far": "Tu leyenda hasta ahora", "Current rank": "Rango actual",
-  "gold": "oro", "Chamber crests": "Escudos de cámara", "Achievements": "Logros", "Certificate of Knighthood": "Certificado de caballería",
-  "Name for your certificate": "Nombre para tu certificado", "Print certificate": "Imprimir certificado", "Date of knighting": "Fecha del nombramiento",
-  "Peasant": "Campesino", "Page": "Paje", "Squire": "Escudero", "Knight": "Caballero", "Champion": "Campeón", "Guardian of the Citadel": "Guardián de la Ciudadela",
-  "Scroll of Review": "Pergamino de repaso", "questions to revisit": "preguntas por repasar", "No missed questions": "Sin preguntas falladas",
-  "Practice missed questions": "Practica las preguntas falladas", "Your rank": "Tu rango", "Spell timer": "Temporizador del hechizo",
-  "Higher ranks get shorter timers.": "Los rangos altos tienen tiempos más cortos.", "Turn": "Turno", "Lesson": "Lección",
-  "Chamber": "Cámara", "Study this lesson": "Estudia esta lección", "Review": "Repasa", "Scroll": "Pergamino", "Explain": "Explica",
-  "Read the scroll": "Lee el pergamino", "Close": "Cerrar", "Well struck!": "¡Bien hecho!", "Not this time.": "Esta vez no.",
-  "Before the checkpoint, you should be able to:": "Antes del control, deberías poder:", "Key words:": "Palabras clave:",
-  "Complete the trial:": "Completa la prueba:", "Pass the checkpoint (3 of 4)": "Supera el control (3 de 4)",
-  "Language: English": "Language: English", "Idioma: Español": "Idioma: Español"
+  "Words to know": "Palabras que debes conocer",
+  "All": "Todas",
+  "The Hall of Honors": "El salón de honores",
+  "Current rank": "Rango actual",
+  "gold": "oro",
+  "Certificate of Knighthood": "Certificado de caballería",
+  "Name for your certificate": "Nombre para tu certificado",
+  "Print certificate": "Imprimir certificado",
+  "Date of knighting": "Fecha del nombramiento",
+  "Peasant": "Campesino",
+  "Page": "Paje",
+  "Squire": "Escudero",
+  "Knight": "Caballero",
+  "Champion": "Campeón",
+  "Guardian of the Citadel": "Guardián de la Ciudadela",
+  "No missed questions": "Sin preguntas falladas",
+  "Practice missed questions": "Practica las preguntas falladas",
+  "Your rank": "Tu rango",
+  "Higher ranks get shorter timers.": "Los rangos altos tienen tiempos más cortos.",
+  "Turn": "Turno",
+  "Chamber": "Cámara",
+  "Study this lesson": "Estudia esta lección",
+  "Review": "Repasa",
+  "Scroll": "Pergamino",
+  "Explain": "Explica",
+  "Read the scroll": "Lee el pergamino",
+  "Close": "Cerrar",
+  "Well struck!": "¡Bien hecho!",
+  "Not this time.": "Esta vez no.",
+  "Key words:": "Palabras clave:",
+  "Language: English": "Language: English",
+  "Idioma: Español": "Idioma: Español",
+  "Lessons": "Lecciones",
+  "Glossary": "Glosario",
+  "My Progress": "Mi progreso",
+  "My progress": "Mi progreso",
+  "Progress": "Progreso",
+  "Lesson": "Lección",
+  "Activity": "Actividad",
+  "Quiz": "Cuestionario",
+  "Read": "Leer",
+  "Explore a castle, take 8 short lessons about artificial intelligence (AI), and use what you learn to beat a dragon made of false information. You do not need any experience with AI or coding.": "Explora un castillo, completa 8 lecciones cortas sobre inteligencia artificial (IA) y usa lo que aprendas para vencer a un dragón hecho de información falsa. No necesitas experiencia con IA ni con programación.",
+  "See all lessons": "Ver todas las lecciones",
+  "All lessons": "Todas las lecciones",
+  "All lessons →": "Todas las lecciones →",
+  "How each lesson works": "Cómo funciona cada lección",
+  "Read three short scrolls. Each one starts with a quick summary.": "Lee tres pergaminos cortos. Cada uno empieza con un resumen rápido.",
+  "Try": "Practica",
+  "Practice the idea in a hands-on activity.": "Practica la idea en una actividad interactiva.",
+  "Get 3 of 4 questions right to unlock the next lesson. You can retry as often as you like.": "Acierta 3 de 4 preguntas para desbloquear la siguiente lección. Puedes intentarlo las veces que quieras.",
+  "Your eight lessons": "Tus ocho lecciones",
+  "Take them in order. Each lesson you finish opens the next door in the castle.": "Síguelas en orden. Cada lección que terminas abre la siguiente puerta del castillo.",
+  "The basics of AI": "Lo básico de la IA",
+  "Using AI tools well": "Usar bien las herramientas de IA",
+  "Using AI fairly and honestly": "Usar la IA con justicia y honestidad",
+  "Done": "Completada",
+  "Locked": "Bloqueada",
+  "Ready to start": "Lista para empezar",
+  "Final battle": "Batalla final",
+  "Finish all eight lessons to unlock": "Termina las ocho lecciones para desbloquearla",
+  "Use everything you learned to defeat Vortigrax and earn a certificate you can print.": "Usa todo lo que aprendiste para derrotar a Vortigrax y ganar un certificado que puedes imprimir.",
+  "See how AI learns in 24 seconds": "Mira cómo aprende la IA en 24 segundos",
+  "Tips from your royal companions": "Consejos de tus compañeros reales",
+  "See your certificate": "Ver tu certificado",
+  "Face the dragon": "Enfrenta al dragón",
+  "Face the dragon →": "Enfrenta al dragón →",
+  "The glowing door is your next lesson. Finish a lesson to unlock the one after it. The dragon waits at the end.": "La puerta que brilla es tu próxima lección. Termina una lección para desbloquear la siguiente. El dragón espera al final.",
+  "Lessons finished": "Lecciones terminadas",
+  "Choose a lesson": "Elige una lección",
+  "Lesson complete": "Lección completada",
+  "Start lesson": "Empieza la lección",
+  "Continue lesson": "Continúa la lección",
+  "Review lesson": "Repasa la lección",
+  "Review lessons": "Repasa las lecciones",
+  "How this lesson works:": "Cómo funciona esta lección:",
+  "read three short scrolls, do one activity, then take a four-question quiz. Click any word with a dotted underline to see what it means.": "lee tres pergaminos cortos, haz una actividad y responde un cuestionario de cuatro preguntas. Haz clic en cualquier palabra con subrayado punteado para ver qué significa.",
+  "Next: Activity →": "Siguiente: Actividad →",
+  "Next: Quiz →": "Siguiente: Cuestionario →",
+  "The keep is locked": "La torre está bloqueada",
+  "Start the battle": "Empieza la batalla",
+  "Battle again": "Lucha otra vez",
+  "Back to lessons": "Vuelve a las lecciones",
+  "Use a timer (turn this off for a calmer battle)": "Usa un temporizador (desactívalo para una batalla más tranquila)",
+  "Choose your answer": "Elige tu respuesta",
+  "Get your certificate": "Obtén tu certificado",
+  "Pick an experiment, then follow the steps to see AI learn, decide, and make mistakes. You can use the lab at any time, in any order.": "Elige un experimento y sigue los pasos para ver cómo la IA aprende, decide y se equivoca. Puedes usar el laboratorio en cualquier momento y en cualquier orden.",
+  "Follow these steps": "Sigue estos pasos",
+  "Words from lesson:": "Palabras de la lección:",
+  "Every key word from the lessons, in plain language. Click a word to see what it means.": "Todas las palabras clave de las lecciones, en lenguaje sencillo. Haz clic en una palabra para ver qué significa.",
+  "You earn gold for readings, activities, and correct answers. More gold means a higher rank. Your progress saves in this browser.": "Ganas oro por lecturas, actividades y respuestas correctas. Más oro significa un rango más alto. Tu progreso se guarda en este navegador.",
+  "Bonus: click the glowing gems hidden around the site. Find all ten for extra gold.": "Extra: haz clic en las gemas brillantes escondidas por el sitio. Encuentra las diez para ganar más oro.",
+  "Badges": "Insignias",
+  "Practice": "Práctica",
+  "questions to practice": "preguntas por practicar",
+  "Time per question": "Tiempo por pregunta",
+  "Do the activity:": "Haz la actividad:",
+  "Want to review first? See what this quiz covers": "¿Quieres repasar primero? Mira qué cubre este cuestionario",
+  "Retry quiz": "Repetir el cuestionario",
+  "Review the scrolls": "Repasa los pergaminos",
+  "Perfect score!": "¡Puntuación perfecta!",
+  "You passed the quiz!": "¡Aprobaste el cuestionario!",
+  "Not quite yet": "Todavía no"
 };
 Enh.ESRE = [
-  [/^Wing ([IVX]+)$/, m => "Ala " + m[1]],
-  [/^(\d+) of 5 complete$/, m => `${m[1]} de 5 completadas`],
-  [/^(\d+) of 8 models explored$/, m => `${m[1]} de 10 modelos explorados`],
-  [/^(\d+) of 10 models explored$/, m => `${m[1]} de 10 modelos explorados`]
+  [/^Wing (\d)$/, m => "Ala " + m[1]],
+  [/^(\d+) of 5 steps done$/, m => `${m[1]} de 5 pasos completados`],
+  [/^(\d+) of (\d+) experiments done$/, m => `${m[1]} de ${m[2]} experimentos completados`],
+  [/^Start Lesson (\d)( →)?$/, m => `Empieza la lección ${m[1]}${m[2] || ""}`],
+  [/^Continue Lesson (\d)$/, m => `Continúa la lección ${m[1]}`],
+  [/^Lesson (\d) complete$/, m => `Lección ${m[1]} completada`],
+  [/^Finish Lesson (\d) to unlock this one\.$/, m => `Termina la lección ${m[1]} para desbloquear esta.`],
+  [/^Next: Read (\d) →$/, m => `Siguiente: Lectura ${m[1]} →`],
+  [/^Lesson (\d) · (.+)$/, m => `Lección ${m[1]} · ${Enh.ES[m[2]] || m[2]}`],
+  [/^Read three short scrolls \((\d)\/3\)$/, m => `Lee tres pergaminos cortos (${m[1]}/3)`],
+  [/^Experiment (\d+) · (.+)$/, m => `Experimento ${m[1]} · ${Enh.ES[m[2]] || m[2]}`],
+  [/^Question (\d) of (\d)$/, m => `Pregunta ${m[1]} de ${m[2]}`]
 ];
 /* Chamber blurbs (shown in the map panel). */
 Enh.ES_BLURB = {
@@ -160,13 +291,13 @@ Enh.buildIndex = function () {
   const items = [];
   const add = (group, label, sub, go, extra) => items.push(Object.assign({ group, label, sub, go }, extra || {}));
   CHAMBERS.forEach(c => {
-    add("Chamber", c.name, `Chamber ${c.num} · ${c.topic}`, `#/chamber/${c.id}`, { chamber: c.id, step: 0 });
-    c.scrolls.forEach((s, i) => add("Scroll", s.title, `${c.name} · Scroll ${Enh.roman[i]}`, `#/chamber/${c.id}`, { chamber: c.id, step: i }));
-    add("Trial", c.trial.title, `${c.name} · Trial`, `#/chamber/${c.id}`, { chamber: c.id, step: 3 });
+    add("Lesson", c.name, `Lesson ${c.num} · ${c.topic}`, `#/chamber/${c.id}`, { chamber: c.id, step: 0 });
+    c.scrolls.forEach((s, i) => add("Scroll", s.title, `${c.name} · Scroll ${Enh.nums[i]}`, `#/chamber/${c.id}`, { chamber: c.id, step: i }));
+    add("Activity", c.trial.title, `${c.name} · Activity`, `#/chamber/${c.id}`, { chamber: c.id, step: 3 });
   });
   LEXICON.forEach(([term, def]) => add("Word", term, def.length > 80 ? def.slice(0, 80) + "…" : def, "#/lexicon", { term }));
   LAB_MODELS.forEach(m => add("Lab", m.name, m.what.length > 80 ? m.what.slice(0, 80) + "…" : m.what, "#/lab", { model: m.id }));
-  [["Castle Map", "#/map"], ["Hall of Honors", "#/honors"], ["References", "#/refs"], ["Dragon's Keep", "#/dragon"], ["AI Lab", "#/lab"], ["Lexicon", "#/lexicon"]]
+  [["Lessons", "#/map"], ["My Progress", "#/honors"], ["References", "#/refs"], ["Dragon's Keep", "#/dragon"], ["AI Lab", "#/lab"], ["Glossary", "#/lexicon"]]
     .forEach(([l, g]) => add("Page", l, "Go to page", g));
   return items;
 };
@@ -220,7 +351,7 @@ Enh.buildSearch = function () {
   if (!hud || $("#siteSearch")) return;
   const wrap = document.createElement("div");
   wrap.className = "site-search";
-  wrap.innerHTML = `<label class="ss-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="siteSearch" aria-label="Search the Citadel" autocomplete="off"></label>
+  wrap.innerHTML = `<label class="ss-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="siteSearch" aria-label="Search the site" placeholder="Search" autocomplete="off"></label>
     <div class="ss-results" id="ssResults" role="listbox" hidden></div>`;
   const lang = document.createElement("button");
   lang.type = "button"; lang.className = "lang-btn"; lang.id = "langBtn";
@@ -348,7 +479,7 @@ Enh.watchFeedback = function () {
     const s = Enh.bestScroll(ch, ch.quiz[idx]);
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "link-back";
-    btn.textContent = `${Enh.t("Review")} ${Enh.t("Scroll")} ${Enh.roman[s]}: ${ch.scrolls[s].title} →`;
+    btn.textContent = `${Enh.t("Review")} ${Enh.t("Scroll")} ${Enh.nums[s]}: ${ch.scrolls[s].title} →`;
     btn.addEventListener("click", () => chamberView.go(s));
     fb.appendChild(btn);
   }).observe(stage, { childList: true, subtree: true });
@@ -374,14 +505,13 @@ Enh.checklist = function (ch) {
   const stage = $("#chStage");
   const p = store.ch(ch.id);
   const rows = [
-    ...ch.scrolls.map((s, i) => ({ on: !!p.read[i], text: `${Enh.t("Explain")}: ${s.title}` })),
-    { on: !!p.trial, text: `${Enh.t("Complete the trial:")} ${ch.trial.title}` },
-    { on: p.best >= 3, text: Enh.t("Pass the checkpoint (3 of 4)") }
+    ...ch.scrolls.map((s, i) => ({ on: !!p.read[i], text: `${Enh.t("Read")}: ${s.title}` })),
+    { on: !!p.trial, text: `${Enh.t("Do the activity:")} ${ch.trial.title}` }
   ];
   const words = LEXICON.filter(([, , c]) => c === ch.id).slice(0, 8);
-  const panel = document.createElement("div");
+  const panel = document.createElement("details");
   panel.className = "panel ch-checklist";
-  panel.innerHTML = `<h4>${Enh.t("Before the checkpoint, you should be able to:")}</h4>
+  panel.innerHTML = `<summary>${Enh.t("Want to review first? See what this quiz covers")}</summary>
     <ul>${rows.map(r => `<li><span class="ck-box ${r.on ? "on" : ""}" aria-hidden="true"></span><span>${esc(r.text)}</span></li>`).join("")}</ul>
     <div class="ch-keywords"><span>${Enh.t("Key words:")}</span>${words.map(([t]) => `<a href="#/lexicon">${esc(t)}</a>`).join("")}</div>`;
   stage.insertBefore(panel, stage.firstChild);
@@ -398,10 +528,10 @@ Enh.renderReviewPanel = function () {
     anchor.parentNode.insertBefore(panel, anchor);
   }
   const n = Enh.review().length;
-  panel.innerHTML = `<span class="hud-label">${Enh.t("Scroll of Review")}</span>
-    <h3>${n ? `${n} ${Enh.t("questions to revisit")}` : Enh.t("No missed questions")}</h3>
-    <p>${n ? "Missed checkpoint questions wait here. Answer one correctly in practice to clear it." : "Miss a checkpoint question and it will appear here for shuffled practice."}</p>
-    <div class="btn-row"><button type="button" class="btn btn-gold btn-sm" id="rvStart" ${n ? "" : "disabled"}>${Enh.t("Practice missed questions")}</button></div>`;
+  panel.innerHTML = `<span class="hud-label">${Enh.t("Practice")}</span>
+    <h3>${n ? `${n} ${Enh.t("questions to practice")}` : Enh.t("No missed questions")}</h3>
+    <p>${n ? "Quiz questions you missed wait here. Answer one correctly to clear it." : "If you miss a quiz question, it will show up here so you can practice it."}</p>
+    ${n ? `<div class="btn-row"><button type="button" class="btn btn-gold btn-sm" id="rvStart">${Enh.t("Practice missed questions")}</button></div>` : ""}`;
   const start = $("#rvStart", panel);
   if (start) start.addEventListener("click", Enh.runReview);
 };
@@ -424,8 +554,8 @@ Enh.runReview = function () {
   ov.addEventListener("click", e => { if (e.target === ov) close(); });
   const draw = () => {
     if (i >= order.length) {
-      ov.innerHTML = `<div class="rv-card"><p class="eyebrow">${Enh.t("Scroll of Review")}</p><h2>${score} of ${order.length} answered correctly</h2>
-        <p>Questions you missed stay in your Scroll of Review until you answer them correctly.</p>
+      ov.innerHTML = `<div class="rv-card"><p class="eyebrow">${Enh.t("Practice")}</p><h2>${score} of ${order.length} answered correctly</h2>
+        <p>Questions you missed stay here until you answer them correctly.</p>
         <div class="rv-foot"><button type="button" class="btn btn-gold" id="rvClose">${Enh.t("Close")}</button></div></div>`;
       $("#rvClose", ov).addEventListener("click", close);
       return;
@@ -433,7 +563,7 @@ Enh.runReview = function () {
     const it = order[i];
     const choices = shuffle(it.q.choices.map((_, ci) => ci));
     ov.innerHTML = `<div class="rv-card">
-      <p class="eyebrow">${Enh.t("Scroll of Review")} · ${i + 1} of ${order.length} · ${esc(it.ch.name)}</p>
+      <p class="eyebrow">${Enh.t("Practice")} · ${i + 1} of ${order.length} · ${esc(it.ch.name)}</p>
       <h2>${esc(it.q.q)}</h2>
       <div class="choices">${choices.map((ci, n) => `<button type="button" class="choice" data-ci="${ci}"><span class="letter">${"ABCD"[n]}</span><span>${esc(it.q.choices[ci])}</span></button>`).join("")}</div>
       <div id="rvFeed"></div><div class="rv-foot" id="rvFoot"></div></div>`;
@@ -476,7 +606,7 @@ Enh.renderDiff = function () {
     const row = $(".dg-text .btn-row");
     row.parentNode.insertBefore(el, row);
   }
-  el.innerHTML = `${Enh.t("Your rank")}: <strong>${esc(r.title)}</strong>. ${Enh.t("Spell timer")}: <strong>${Enh.spellTime()} s</strong>. ${Enh.t("Higher ranks get shorter timers.")}`;
+  el.innerHTML = `${Enh.t("Your rank")}: <strong>${esc(r.title)}</strong>. ${Enh.t("Time per question")}: <strong>${Enh.spellTime()} s</strong>. ${Enh.t("Higher ranks get shorter timers.")}`;
 };
 Enh.setupBattle = function () {
   dragon.startTimer = function () {
@@ -514,7 +644,7 @@ Enh.setupBattle = function () {
       src.id = "attackSrc"; src.className = "attack-src";
       $("#attackBanner").appendChild(src);
     }
-    src.textContent = `${Enh.t("Turn")} ${this.turn} · ${Enh.t("Lesson")}: ${ch.name} (${Enh.t("Chamber")} ${ch.num})`;
+    src.textContent = `${Enh.t("Turn")} ${this.turn} · ${Enh.t("Lesson")}: ${ch.name} (${ch.num})`;
   };
   const origAnswer = dragon.answer;
   dragon.answer = function (right, btn, timeout) {
@@ -963,24 +1093,24 @@ LAB_MODELS.push(SPAM_MODEL, NET3D_MODEL, HALLU_MODEL, DEBATE_MODEL);
 Enh.PTS = [[.14, .28, 0], [.22, .44, 0], [.31, .18, 0], [.38, .36, 0], [.12, .58, 0], [.45, .12, 0], [.30, .56, 0],
   [.58, .62, 1], [.66, .44, 1], [.74, .70, 1], [.84, .52, 1], [.62, .80, 1], [.90, .82, 1], [.50, .48, 1]];
 Enh.buildReel = function () {
-  const host = $("#view-home .hero");
+  const host = $("#journey");
   if (!host || $("#reelCv")) return;
   const wrap = document.createElement("div");
-  wrap.className = "wrap";
-  wrap.innerHTML = `<div class="panel reel">
+  wrap.className = "wrap section";
+  wrap.innerHTML = `<div class="section-head center"><h2>See how AI learns in 24 seconds</h2></div>
+    <div class="panel reel">
       <canvas id="reelCv" aria-label="Animated explainer: data, a model, the loss, and gradient descent"></canvas>
       <div class="reel-cap">
-        <p class="eyebrow">Animated explainer · 4 scenes · 24 seconds</p>
         <p id="reelText"></p>
         <div class="reel-ctl"><button type="button" class="btn btn-ghost btn-sm" id="reelPlay">${reduced ? "Play" : "Pause"}</button>
           <div class="reel-dots" id="reelDots"><span></span><span></span><span></span><span></span></div></div>
       </div></div>`;
   host.parentNode.insertBefore(wrap, host.nextSibling);
   const CAPS = [
-    "Step 1 · Data. Each dot is one example. Gold dots are knights, and crimson dots are bandits.",
-    "Step 2 · Model. A model is a line with adjustable numbers. It starts in a random place.",
-    "Step 3 · Loss. The squares show how big each mistake is. Squaring makes big misses count more.",
-    "Step 4 · Training. Gradient descent moves the line a little downhill each step until the loss is low."
+    "Step 1 · Data. Each dot is one example. Gold dots are knights, and red dots are bandits.",
+    "Step 2 · Model. This model is just a line that tries to follow the dots. It starts in a random place.",
+    "Step 3 · Mistakes. Bigger squares mean bigger mistakes. The total of all the mistakes is called the loss.",
+    "Step 4 · Training. The computer adjusts the line a little at a time, so the loss rolls downhill until it is low."
   ];
   const W = 600, H = 360, SPAN = 6;
   const cv = $("#reelCv");
