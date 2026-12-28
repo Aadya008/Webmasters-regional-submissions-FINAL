@@ -195,8 +195,10 @@ const labExtras = {
 /* ---------- Judge's quick tour ---------- */
 const tour = {
   from: null,
-  open() { this.from = document.activeElement; $("#settingsMenu").hidden = true; $("#settingsBtn").setAttribute("aria-expanded", "false"); $("#tour").hidden = false; $("[data-tour]").focus(); sfx.rustle(); },
-  close() { if ($("#tour").hidden) return; $("#tour").hidden = true; if (this.from && this.from.offsetParent) this.from.focus(); },
+  open() { this.from = document.activeElement; $("#settingsMenu").hidden = true; $("#settingsBtn").setAttribute("aria-expanded", "false"); $("#tour").hidden = false; $("#tourClose").focus(); sfx.rustle(); this.play(); },
+  /* Plays without sound. If the browser refuses, the play button is still there. */
+  play() { const v = $("#tourVideo"); if (reduced) return; v.currentTime = 0; const p = v.play(); if (p) p.catch(() => {}); },
+  close() { if ($("#tour").hidden) return; $("#tour").hidden = true; $("#tourVideo").pause(); if (this.from && this.from.offsetParent) this.from.focus(); },
   visit(hash, then) {
     if (location.hash === hash) router.handle(); else location.hash = hash;
     setTimeout(then, 180);
@@ -218,7 +220,7 @@ const tour = {
     $("#tour").addEventListener("keydown", e => {
       if (e.key === "Escape") this.close();
       if (e.key !== "Tab") return;
-      const f = $$("button", $("#tour")), a = f[0], z = f[f.length - 1];
+      const f = $$("button, video", $("#tour")), a = f[0], z = f[f.length - 1];
       if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
       else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
     });
@@ -233,26 +235,58 @@ const motion = {
       const far = $("#mapSvg .m-far"), r = $("#mapSvg").getBoundingClientRect();
       if (far) far.style.transform = `translate(${((e.clientX - r.left) / r.width - 0.5) * -18}px, ${((e.clientY - r.top) / r.height - 0.5) * -8}px)`;
     });
-    const sel = ".crest.won, .ach.won";
-    $("#view-honors").addEventListener("pointermove", e => {
+    const sel = ".crest.won, .ach.won, .journey-card.is-open, .journey-card.is-done, .how-card, .lab-card";
+    $("#main").addEventListener("pointermove", e => {
       const el = e.target.closest(sel);
       if (!el) return;
       const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      const tilt = el.matches(".crest, .ach") ? 14 : 8; /* Bigger cards turn less. */
       el.classList.add("tilting");
-      el.style.transform = `perspective(500px) rotateX(${(0.5 - y) * 14}deg) rotateY(${(x - 0.5) * 14}deg)`;
+      el.style.transform = `perspective(700px) rotateX(${(0.5 - y) * tilt}deg) rotateY(${(x - 0.5) * tilt}deg)`;
       el.style.setProperty("--gx", x * 100 + "%"); el.style.setProperty("--gy", y * 100 + "%");
     });
-    $("#view-honors").addEventListener("pointerout", e => {
+    $("#main").addEventListener("pointerout", e => {
       const el = e.target.closest(sel);
       if (el && !el.contains(e.relatedTarget)) { el.style.transform = ""; el.classList.remove("tilting"); }
     });
   }
 };
 
+/* ---------- Page change: stone blocks fly up into a castle wall, then fade to the new page ---------- */
+const pageTurn = {
+  art: { home: "tower", map: "book", chamber: "scroll", lab: "bolt", lexicon: "quill", honors: "crown", refs: "scroll", dragon: "dragon" },
+  color: { home: "#e8b04b", map: "#4d7fe0", chamber: "#4d7fe0", lab: "#3fa877", lexicon: "#8b6fd6", honors: "#f6cf7a", refs: "#8b6fd6", dragon: "#e0485f" },
+  play(view) {
+    const old = $(".page-turn"); if (old) old.remove();
+    const el = document.createElement("div");
+    el.className = "page-turn"; el.setAttribute("aria-hidden", "true"); el.style.setProperty("--pc", this.color[view] || "#e8b04b");
+    /* Rows are offset by half a block, like real brickwork. */
+    const cols = Math.ceil(innerWidth / 170) + 1, rows = Math.ceil(innerHeight / 100);
+    let html = "";
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const wait = (rows - 1 - r) / rows * 0.12 + Math.random() * 0.08, lit = Math.random() < 0.07;
+      html += `<i class="stone s${Math.floor(Math.random() * 3)}${lit ? " lit" : ""}" style="left:${(c - (r % 2) / 2) * 100 / (cols - 1)}%;top:${r * 100 / rows}%;width:${100 / (cols - 1)}%;height:${100 / rows}%;animation-delay:${wait.toFixed(3)}s;--turn:${(Math.random() * 40 - 20).toFixed(0)}deg"></i>`;
+    }
+    el.innerHTML = html + `<span class="pt-emblem">${icon(this.art[view] || "tower")}</span>`;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 950);
+  },
+  init() {
+    if (reduced) return;
+    const show = router.show;
+    router.show = function (view, nav) {
+      const before = $(".view.active");
+      show.call(this, view, nav);
+      if (before && before.id !== "view-" + view) pageTurn.play(view);
+    };
+  }
+};
+
 Object.assign(Enh.ES, {
   "Judge's quick tour": "Recorrido rápido para jueces",
   "For judges": "Para jueces",
-  "One click takes you straight there. The tour unlocks everything, and saved progress is kept.": "Un clic te lleva directo. El recorrido desbloquea todo y conserva el progreso guardado.",
+  "Watch the short video, or jump straight to a part of the site. Jumping unlocks everything, and saved progress is kept.": "Mira el video corto o ve directo a una parte del sitio. Al hacerlo se desbloquea todo y se conserva el progreso guardado.",
+  "Drag to turn the castle": "Arrastra para girar el castillo",
   "AI Lab: 3D neural network": "Laboratorio de IA: red neuronal en 3D",
   "Pick a creature and watch the network decide.": "Elige una criatura y mira cómo decide la red.",
   "The Vortigrax battle": "La batalla contra Vortigrax",
@@ -277,6 +311,7 @@ window.addEventListener("DOMContentLoaded", () => {
   /* CSS cannot stop this kind of SVG motion, so it is switched off here for people who asked for less motion. */
   if (reduced) $$("animateMotion").forEach(a => { a.parentNode.setAttribute("transform", "translate(300,90)"); a.remove(); });
   tour.init();
+  pageTurn.init();
   motion.init();
   window.addEventListener("hashchange", () => companions.hush());
   document.addEventListener("visibilitychange", () => {

@@ -510,7 +510,8 @@
       <button type="button" class="tour-x" id="tourClose" aria-label="Close">×</button>
       <p class="eyebrow">For judges</p>
       <h2 id="tourTitle">Judge's quick tour</h2>
-      <p>One click takes you straight there. The tour unlocks everything, and saved progress is kept.</p>
+      <p>Watch the short video, or jump straight to a part of the site. Jumping unlocks everything, and saved progress is kept.</p>
+      <video class="tour-video" id="tourVideo" src="judge-tour.mp4" poster="judge-tour.jpg" controls muted playsinline preload="none" aria-label="Video tour of Nexus Citadel. It has captions on screen and no sound. It shows the home page, the lessons map, the 3D neural network, the dragon battle, the lesson unlock scene, and the certificate."></video>
       <div class="tour-list">
         <button type="button" data-tour="lab"><b>AI Lab: 3D neural network</b><small>Pick a creature and watch the network decide.</small></button>
         <button type="button" data-tour="dragon"><b>The Vortigrax battle</b><small>Starts right away, with questions and hands-on challenges.</small></button>
@@ -526,6 +527,7 @@
   <script src="lab.js"></script>
   <script src="enhance.js"></script>
   <script src="features.js"></script>
+  <script src="castle.js"></script>
   <script>
 
     window.addEventListener("load", function () {
