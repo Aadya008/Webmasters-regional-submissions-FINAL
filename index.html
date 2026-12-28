@@ -41,13 +41,16 @@
         <span class="coin" aria-hidden="true"></span>
         <span class="purse-text"><strong id="hudGold">0</strong><small id="hudRank">Peasant</small></span>
       </a>
+      <button type="button" class="tour-btn" id="tourBtn" aria-label="Judge's quick tour" title="Judge's quick tour" aria-haspopup="dialog">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2l4 3 5-1 2 5 5 2-1 5 3 4-3 4 1 5-5 2-2 5-5-1-4 3-4-3-5 1-2-5-5-2 1-5-3-4 3-4-1-5 5-2 2-5 5 1z" fill="#9c1f33" stroke="#e0485f"/><path d="M12 25l-2-10 5 4 5-7 5 7 5-4-2 10z" fill="#f6cf7a"/></svg>
+      </button>
       <div class="settings">
         <button type="button" class="icon-btn" id="settingsBtn" aria-label="Settings" aria-expanded="false" aria-controls="settingsMenu">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
         </button>
         <div class="settings-menu" id="settingsMenu" hidden>
           <button type="button" id="soundToggle">Sound effects: On</button>
-          <button type="button" id="judgeToggle">Evaluator preview: unlock everything</button>
+          <button type="button" id="tourMenuBtn">Judge's quick tour</button>
           <button type="button" id="resetBtn" class="danger">Reset all progress</button>
         </div>
       </div>
@@ -288,7 +291,7 @@
             <h3 id="dgTitle">The keep is locked</h3>
             <p id="dgText">Finish all eight lessons to unlock the battle.</p>
             <ul class="dg-rules">
-              <li>You get at least one question from each lesson.</li>
+              <li>You get one turn for each lesson. Most are questions, and three are quick hands-on challenges.</li>
               <li>A correct answer hits the dragon. Three in a row hit extra hard.</li>
               <li>A wrong answer, or running out of time, breaks one of your three shields. You can always try again.</li>
             </ul>
@@ -340,7 +343,7 @@
             <p>Pick an experiment, then follow the steps to see AI learn, decide, and make mistakes. You can use the lab at any time, in any order.</p>
           </div>
           <div class="panel lab-progress">
-            <div class="mp-row"><span>Your progress</span><strong id="labCount">0 of 12 experiments done</strong></div>
+            <div class="mp-row"><span>Your progress</span><strong id="labCount">0 of 7 experiments done</strong></div>
             <div class="meter"><span id="labMeter"></span></div>
           </div>
         </div>
@@ -502,10 +505,27 @@
     <a href="#/refs">References &amp; Sources</a>
   </footer>
 
+  <div class="tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle" hidden>
+    <div class="tour-card">
+      <button type="button" class="tour-x" id="tourClose" aria-label="Close">×</button>
+      <p class="eyebrow">For judges</p>
+      <h2 id="tourTitle">Judge's quick tour</h2>
+      <p>One click takes you straight there. The tour unlocks everything, and saved progress is kept.</p>
+      <div class="tour-list">
+        <button type="button" data-tour="lab"><b>AI Lab: 3D neural network</b><small>Pick a creature and watch the network decide.</small></button>
+        <button type="button" data-tour="dragon"><b>The Vortigrax battle</b><small>Starts right away, with questions and hands-on challenges.</small></button>
+        <button type="button" data-tour="cert"><b>Certificate of Knighthood</b><small>See a filled-in sample.</small></button>
+        <button type="button" data-tour="gate"><b>Lesson unlock scene</b><small>Watch the seal crack and the gate open.</small></button>
+      </div>
+      <button type="button" class="tour-toggle" id="judgeToggle">Unlock everything (evaluator preview)</button>
+    </div>
+  </div>
+
   <script src="content.js"></script>
   <script src="script.js"></script>
   <script src="lab.js"></script>
   <script src="enhance.js"></script>
+  <script src="features.js"></script>
   <script>
 
     window.addEventListener("load", function () {
@@ -513,12 +533,14 @@
       if (typeof CHAMBERS === "undefined") missing.push("content.js");
       if (typeof router === "undefined") missing.push("script.js");
       if (typeof lab === "undefined") missing.push("lab.js");
+      if (typeof Enh === "undefined") missing.push("enhance.js");
+      if (typeof recap === "undefined") missing.push("features.js");
       if (!missing.length) return;
       var box = document.createElement("div");
       box.setAttribute("role", "alert");
       box.style.cssText = "max-width:640px;margin:60px auto;padding:24px 28px;border-radius:14px;background:#2a1d10;border:2px solid #e8b04b;color:#f5ead0;font:18px/1.6 sans-serif";
       box.innerHTML = "<strong style='color:#f6cf7a'>The Citadel could not load.</strong><br>The browser could not find: <b>" + missing.join(", ") +
-        "</b>.<br>Make sure index.html, style.css, content.js, script.js, and lab.js are all in the same folder, with those exact names.";
+        "</b>.<br>Make sure index.html, style.css, enhance.css, content.js, script.js, lab.js, enhance.js, and features.js are all in the same folder, with those exact names.";
       document.getElementById("main").prepend(box);
     });
   </script>

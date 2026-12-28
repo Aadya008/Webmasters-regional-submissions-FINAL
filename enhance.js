@@ -4,7 +4,7 @@
    original game code stays as the user wrote it.
    Adds: search, Spanish interface, pop-up glossary terms, quiz links back to
    scrolls, quiz review checklist, review deck, rank-based battle timer, lesson
-   sources in battle, spam filter and 3D network lab models, animated explainer,
+   sources in battle, spam filter and debate lab models, animated explainer,
    and motion effects. */
 
 const Enh = {
@@ -24,7 +24,6 @@ Enh.ES = {
   "Take your time. Every knight starts as a beginner.": "Tómate tu tiempo. Todos los caballeros empiezan como principiantes.",
   "You are ready, knight. Every question comes from a lesson you have already finished.": "Estás listo, caballero. Cada pregunta viene de una lección que ya terminaste.",
   "The Dragon of False Information circles the keep. This is the final quiz, in the form of a battle. Answer questions about AI correctly to strike him.": "El Dragón de la Información Falsa rodea la torre. Este es el cuestionario final, en forma de batalla. Responde bien las preguntas sobre IA para golpearlo.",
-  "You get at least one question from each lesson.": "Recibes al menos una pregunta de cada lección.",
   "A correct answer hits the dragon. Three in a row hit extra hard.": "Una respuesta correcta golpea al dragón. Tres seguidas golpean más fuerte.",
   "A wrong answer, or running out of time, breaks one of your three shields. You can always try again.": "Una respuesta incorrecta, o quedarte sin tiempo, rompe uno de tus tres escudos. Siempre puedes intentarlo de nuevo.",
   "If you miss a quiz question, it will show up here so you can practice it.": "Si fallas una pregunta, aparecerá aquí para que puedas practicarla.",
@@ -244,7 +243,7 @@ Enh.trans = function (text) {
 };
 Enh.translateAll = function () {
   const es = Enh.lang() === "es";
-  ["header.topbar", "main", "nav.tabbar", "footer.footer"].forEach(sel => {
+  ["header.topbar", "main", "nav.tabbar", "footer.footer", "#tour"].forEach(sel => {
     const root = document.querySelector(sel);
     if (!root) return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -614,7 +613,7 @@ Enh.setupBattle = function () {
     const ring = $("#timerRing");
     if (!store.s.timer) { ring.hidden = true; return; }
     ring.hidden = false;
-    const max = Enh.spellTime();
+    const max = Enh.spellTime() + (this.current && this.current.mech ? 15 : 0);
     this.timeMax = max;
     this.timeLeft = max;
     const arc = $("#timerArc"), num = $("#timerNum");
@@ -662,7 +661,7 @@ Enh.setupBattle = function () {
   dragon.renderGate = function () { origGate.call(this); Enh.renderDiff(); };
 };
 
-/* ---------- Two new AI Lab models ---------- */
+/* ---------- Two more AI Lab models ---------- */
 const SPAM_MSGS = [
   { t: "WINNER!! Claim your free prize card by clicking this link now", y: 1, set: "train" },
   { t: "You have been selected for a free gift. Send your password to claim it", y: 1, set: "train" },
@@ -793,243 +792,24 @@ const SPAM_MODEL = {
       const r = spamScore(model, text);
       $("#spOwnOut", st).textContent = `The filter says ${Math.round(r.p * 100)}% spam. ${r.why}`;
     });
+    let looked = test[0].t;
+    st.hood = () => {
+      if (!model) return `<p>Label all the training messages and press Train to see the word counts.</p><code>labeled so far: ${Object.keys(marks).length} of ${train.length}</code>`;
+      const own = $("#spOwn", st).value.trim(); if (own) looked = own;
+      const rows = [...new Set(spamTok(looked))].map(w => {
+        const a = ((model.c1[w] || 0) + 1) / (model.t1 + model.V), b = ((model.c0[w] || 0) + 1) / (model.t0 + model.V);
+        return { w, a, b, d: Math.log(a / b) };
+      }).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 5);
+      return `<p>Message: “${esc(looked)}”. These are its five strongest words.</p>
+        ${rows.map(r => `<code>${esc(r.w)}: spam ${(r.a * 100).toFixed(1)}%, normal ${(r.b * 100).toFixed(1)}% → ${r.d >= 0 ? "+" : "−"}${Math.abs(r.d).toFixed(2)}</code>`).join("")}
+        <p>Plus scores lean toward spam and minus scores lean toward normal. The filter adds up every word, then turns the total into a chance.</p>
+        <code>final chance of spam = ${(spamScore(model, looked).p * 100).toFixed(1)}%</code>`;
+    };
     drawTrain();
     return () => {};
   }
 };
 
-const NET3D_MODEL = {
-  id: "net3d", name: "Rotate a Network in 3D", icon: "compass", wing: "foundations", chamber: "armory",
-  what: "Turn a small neural network in three dimensions, then send a signal from the inputs to the output.",
-  goal: "Drag the network through a full turn, then send one signal through it.",
-  tryList: [
-    "Drag the network left, right, up, or down. Only your view changes. The neurons stay where they are.",
-    "Press <b>Send a signal</b>. The glowing path shows one value moving layer by layer.",
-    "Press <b>Pause spin</b> if the picture moves too fast to follow.",
-    "Turn the network all the way around. Rotating changes how you see the network, not what it computes."
-  ],
-  explain: `<p>Real networks have thousands of neurons in layers. This one has <strong>3 inputs</strong>, <strong>2 hidden layers</strong>, and <strong>1 output</strong>. Each dot is a neuron, and each line is a weight.</p>
-    <p>The depth you see comes from <strong>perspective</strong>, a drawing trick. Nearer dots look bigger, and farther dots look smaller. The network itself does not change when you turn it.</p>
-    <p>A <strong>signal</strong> moves from the inputs toward the output. Each neuron adds up its weighted inputs and passes on a new value. The glowing path shows one such trip.</p>`,
-  mount(st, done) {
-    const W = 600, H = 420;
-    st.innerHTML = `
-      <div class="lab-grid">
-        <div class="lab-vis"><canvas class="lab-cv" aria-label="A three-dimensional neural network you can rotate by dragging"></canvas>
-          <p class="lab-cap" id="n3Cap">Drag to rotate the network.</p></div>
-        <div class="lab-side">
-          <div class="btn-row"><button type="button" class="btn btn-gold btn-sm" id="n3Send">Send a signal</button><button type="button" class="btn btn-ghost btn-sm" id="n3Spin">Pause spin</button></div>
-          <div class="stats3">
-            <div class="stat"><span>Rotation traveled</span><strong id="n3Turn">0°</strong></div>
-            <div class="stat"><span>Signals sent</span><strong id="n3Sig">0</strong></div>
-            <div class="stat"><span>Goal</span><strong id="n3Goal">Not yet</strong></div>
-          </div>
-        </div>
-      </div>`;
-    const cv = $(".lab-cv", st);
-    const layers = [3, 4, 2, 1];
-    const nodes = [], idx = [];
-    layers.forEach((n, L) => {
-      idx[L] = [];
-      for (let i = 0; i < n; i++) {
-        idx[L].push(nodes.length);
-        nodes.push({ L, x: (L - 1.5) * 150, y: (i - (n - 1) / 2) * 78, z: Math.sin(L * 1.7 + i * 1.3) * 110, glow: 0 });
-      }
-    });
-    const edges = [];
-    for (let L = 0; L < layers.length - 1; L++) idx[L].forEach(a => idx[L + 1].forEach(b => edges.push([a, b])));
-    let ax = 0.3, ay = -0.6, spin = !reduced, dragging = null, turned = 0, sig = null, sigCount = 0, sigDone = false, finished = false;
-    let ctx = null, raf = null, last = 0;
-    const project = (x, y, z) => {
-      const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
-      const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
-      const y1 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
-      const f = 520 / (520 + z2);
-      return { x: W / 2 + x1 * f, y: H / 2 - 10 + y1 * f, f, z: z2 };
-    };
-    const colorOf = L => L === 0 ? LC.blue : L === layers.length - 1 ? LC.crimson : LC.gold;
-    const choosePath = () => {
-      const path = [];
-      for (let L = 0; L < layers.length; L++) path.push(idx[L][Math.floor(Math.random() * idx[L].length)]);
-      return path;
-    };
-    const draw = () => {
-      ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = LC.bg; ctx.fillRect(0, 0, W, H);
-      const P = nodes.map(n => project(n.x, n.y, n.z));
-      edges.forEach(([a, b]) => {
-        const pa = P[a], pb = P[b];
-        const depth = (pa.z + pb.z) / 2;
-        const alpha = clamp(0.55 - depth / 400, 0.12, 0.75);
-        ctx.strokeStyle = `rgba(232,176,75,${alpha})`;
-        ctx.lineWidth = 1.5 * (pa.f + pb.f) / 2;
-        ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
-      });
-      const order = nodes.map((_, i) => i).sort((a, b) => P[b].z - P[a].z);
-      order.forEach(i => {
-        const p = P[i], n = nodes[i], r = 10 * p.f;
-        if (n.glow > 0) {
-          ctx.beginPath(); ctx.arc(p.x, p.y, r * 2.2, 0, 7);
-          ctx.fillStyle = "rgba(255,255,255,0.25)"; ctx.fill();
-        }
-        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7);
-        ctx.fillStyle = colorOf(n.L); ctx.fill();
-        ctx.lineWidth = 2; ctx.strokeStyle = "#0b0d1c"; ctx.stroke();
-      });
-      if (sig) {
-        const seg = Math.min(layers.length - 2, Math.floor(sig.t));
-        const f = sig.t - seg;
-        const A = P[sig.path[seg]], B = P[sig.path[seg + 1]];
-        const x = A.x + (B.x - A.x) * f, y = A.y + (B.y - A.y) * f;
-        ctx.beginPath(); ctx.arc(x, y, 9, 0, 7);
-        ctx.fillStyle = "#ffffff"; ctx.shadowColor = LC.gold; ctx.shadowBlur = 18; ctx.fill(); ctx.shadowBlur = 0;
-      }
-      const labels = [["Inputs", 0], ["Hidden layers", 1.5], ["Output", 3]];
-      ctx.fillStyle = LC.text; ctx.font = "700 14px 'Alegreya Sans', sans-serif"; ctx.textAlign = "center";
-      labels.forEach(([text, L]) => { const p = project((L - 1.5) * 150, 175, 0); ctx.fillText(text, p.x, p.y); });
-    };
-    const updateStats = () => {
-      $("#n3Turn", st).textContent = Math.round(turned * 180 / Math.PI) + "°";
-      $("#n3Sig", st).textContent = sigCount;
-      const full = turned >= 2 * Math.PI;
-      $("#n3Goal", st).textContent = finished ? "Done" : full && sigDone ? "Ready" : full ? "Send a signal" : "Turn more";
-    };
-    const loop = now => {
-      const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
-      last = now;
-      if (spin && !dragging) ay += 0.25 * dt;
-      if (sig) {
-        sig.t += dt * 0.9;
-        const reached = Math.floor(sig.t);
-        for (let k = 0; k <= reached && k < sig.path.length; k++) nodes[sig.path[k]].glow = 1;
-        if (sig.t >= layers.length - 1) { sigDone = true; sig = null; updateStats(); }
-      }
-      nodes.forEach(n => { if (n.glow > 0) n.glow = Math.max(0, n.glow - dt * 0.6); });
-      draw();
-      if (!finished && turned >= 2 * Math.PI && sigDone) {
-        finished = true; updateStats();
-        done("You turned the network through a full circle and followed a signal from input to output.");
-      }
-      raf = requestAnimationFrame(loop);
-    };
-    const resize = () => { ctx = fitCanvas(cv, W, H); draw(); };
-    cv.addEventListener("pointerdown", e => { dragging = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener("pointermove", e => {
-      if (!dragging) return;
-      const dx = e.clientX - dragging.x, dy = e.clientY - dragging.y;
-      dragging = { x: e.clientX, y: e.clientY };
-      ay += dx * 0.01;
-      ax = clamp(ax + dy * 0.01, -1.4, 1.4);
-      turned += Math.hypot(dx, dy) * 0.01;
-      updateStats();
-    });
-    const up = () => { dragging = null; };
-    cv.addEventListener("pointerup", up);
-    cv.addEventListener("pointercancel", up);
-    $("#n3Send", st).addEventListener("click", () => {
-      if (sig) return;
-      sig = { t: 0, path: choosePath() };
-      sigCount++; sfx.zap(); updateStats();
-      $("#n3Cap", st).textContent = "The glowing dot is a signal moving from the inputs toward the output.";
-    });
-    $("#n3Spin", st).addEventListener("click", e => {
-      spin = !spin;
-      e.currentTarget.textContent = spin ? "Pause spin" : "Start spin";
-      sfx.click();
-    });
-    window.addEventListener("resize", resize);
-    updateStats();
-    requestAnimationFrame(() => { resize(); last = performance.now(); raf = requestAnimationFrame(loop); });
-    return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
-  }
-};
-/* Hallucination Hunt: an AI-written paragraph whose citations are partly invented.
-   All authors and journals below are fictional examples. */
-const HALLU_SOURCES = [
-  { id: 1, cite: "Mara Quill-Tessaly (fictional), \"Lanterns of the Northern Archive,\" Journal of Imaginary Records, 2019", real: false, why: "The journal name is invented and the author does not exist in the sample library. Real citations can be looked up by title, author, and journal." },
-  { id: 2, cite: "Oren Vale (fictional), \"Stable Patterns in Small Datasets,\" Proceedings of the Example Conference, 2021", real: true, why: "The title, author, and conference all match an entry in the sample library. Checking the details against a catalog confirmed it." },
-  { id: 3, cite: "Iris Hadleigh-Bray (fictional), \"The Ninth Filter,\" Annals of Made-Up Studies, 2023", real: false, why: "The article sounds plausible, but a search by title and journal returns nothing. AI systems sometimes invent citations that look right." },
-  { id: 4, cite: "Priya Anand (fictional), \"Checking the Checkers,\" Review of Sample Science, 2020", real: true, why: "The author, title, and journal all match a real entry in the sample library." }
-];
-const HALLU_MODEL = {
-  id: "hallu", name: "Hallucination Hunt", icon: "scroll", wing: "tools", chamber: "scriptorium",
-  what: "An AI wrote a short report with four citations. Some are real and some were invented. Check each source and sort them.",
-  goal: "Sort all four citations correctly. Two are real and two are invented.",
-  tryList: [
-    "Read the AI-written paragraph. Notice the bracketed numbers that point to the citations.",
-    "Press <b>Check source</b> on a citation. The sample library will say whether a matching entry exists.",
-    "Mark each citation <b>Real</b> or <b>Invented</b>, then press <b>Reveal</b> to compare your answers.",
-    "Think about what you would do with a real report before you trust it."
-  ],
-  explain: `<p>Large language models predict likely words. They do not look up facts, so they can write a citation that <strong>looks perfect and does not exist</strong>. This is called a <strong>hallucination</strong>.</p>
-    <p>The fix is simple and it is your job: <strong>check every citation</strong> in a library, catalog, or database before you use it. A correct-looking title is not proof.</p>
-    <p>All names and journals in this lab are fictional examples.</p>`,
-  mount(st, done) {
-    const marks = {};
-    let revealed = false, finished = false;
-    const checked = {};
-    st.innerHTML = `
-      <div class="hallu-wrap">
-        <p class="hallu-para">A recent study showed that small datasets can still train useful models<sup>[1]</sup>. Other teams found that stable patterns matter more than size<sup>[2]</sup>. Researchers have also argued that AI filters can remove junk messages before they reach a person<sup>[3]</sup>, and that careful checking of results is essential<sup>[4]</sup>.</p>
-        <div class="hallu-list">${HALLU_SOURCES.map(s => `
-          <div class="hallu-item" data-id="${s.id}">
-            <div><span class="sm-tag">CITATION [${s.id}]</span>${esc(s.cite)}</div>
-            <div class="sm-btns">
-              <button type="button" class="btn btn-ghost btn-sm" data-act="check">Check source</button>
-              <button type="button" data-y="real" aria-pressed="false">Real</button>
-              <button type="button" data-y="fake" aria-pressed="false">Invented</button>
-            </div>
-            <p class="hallu-result" aria-live="polite"></p>
-          </div>`).join("")}
-        </div>
-        <div class="btn-row"><button type="button" class="btn btn-gold btn-sm" id="hlReveal">Reveal</button></div>
-        <p class="spam-verdict" id="hlScore"></p>
-      </div>`;
-    const setMark = (id, v) => {
-      marks[id] = v;
-      $$(`.hallu-item[data-id="${id}"] .sm-btns button[data-y]`, st).forEach(b => {
-        const on = b.dataset.y === v;
-        b.classList.toggle("on", on);
-        b.setAttribute("aria-pressed", String(on));
-      });
-    };
-    $$(".hallu-item", st).forEach(item => {
-      const id = +item.dataset.id, src = HALLU_SOURCES.find(s => s.id === id);
-      item.querySelector('[data-act="check"]').addEventListener("click", () => {
-        checked[id] = true; sfx.click();
-        item.querySelector(".hallu-result").textContent = `Library check: ${src.real ? "a matching entry was found." : "no matching entry was found."} ${src.why}`;
-      });
-      item.querySelectorAll("button[data-y]").forEach(b => b.addEventListener("click", () => {
-        setMark(id, b.dataset.y); sfx.click();
-      }));
-    });
-    $("#hlReveal", st).addEventListener("click", () => {
-      if (Object.keys(marks).length < HALLU_SOURCES.length) {
-        $("#hlScore", st).textContent = "Mark all four citations first.";
-        return;
-      }
-      revealed = true;
-      let right = 0;
-      HALLU_SOURCES.forEach(s => {
-        const ok = (marks[s.id] === "real") === s.real;
-        if (ok) right++;
-        const item = st.querySelector(`.hallu-item[data-id="${s.id}"]`);
-        item.classList.toggle("right", ok);
-        item.classList.toggle("wrong", !ok);
-        item.querySelector(".hallu-result").textContent = `${ok ? "Correct." : "Not quite."} ${s.why}`;
-      });
-      $("#hlScore", st).textContent = `${right} of ${HALLU_SOURCES.length} correct.`;
-      if (right === HALLU_SOURCES.length && !finished) {
-        finished = true; sfx.good();
-        done("You checked every citation and separated real sources from invented ones.");
-      } else sfx.bad();
-    });
-    return () => {};
-  }
-};
-
-/* Debate the Dragon: Vortigrax makes a claim. The student picks the rebuttal
-   that is backed by a real lesson concept. */
 const DEBATE_ROUNDS = [
   { claim: "A computer model is just a fixed list of rules, so it cannot make mistakes it wasn't programmed for.", choices: [
       { t: "Models learn patterns from examples, so they can make new kinds of mistakes that no rule predicted.", ok: true },
@@ -1083,11 +863,19 @@ const DEBATE_MODEL = {
         $("#dbOut", st).appendChild(next);
       }));
     };
+    st.hood = () => {
+      const r = DEBATE_ROUNDS[Math.min(round, DEBATE_ROUNDS.length - 1)];
+      const flag = ["always", "never", "every", "cannot", "must", "just", "proves", "only"];
+      const scan = t => [...new Set(spamTok(t).filter(w => flag.includes(w)))];
+      return `<p>There is no neural network here. This is a simple word check you can do yourself: absolute words are a warning sign, not proof that a claim is wrong.</p>
+        <code>absolute words in his claim: ${scan(r.claim).join(", ") || "none"}</code>
+        <code>rounds won: ${wins} of ${DEBATE_ROUNDS.length}</code>`;
+    };
     draw();
     return () => {};
   }
 };
-LAB_MODELS.push(SPAM_MODEL, NET3D_MODEL, HALLU_MODEL, DEBATE_MODEL);
+LAB_MODELS.push(SPAM_MODEL, DEBATE_MODEL);
 
 /* ---------- Animated explainer (video-style, drawn live on a canvas) ---------- */
 Enh.PTS = [[.14, .28, 0], [.22, .44, 0], [.31, .18, 0], [.38, .36, 0], [.12, .58, 0], [.45, .12, 0], [.30, .56, 0],
