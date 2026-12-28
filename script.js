@@ -69,6 +69,31 @@ const sfx = {
   roar() { this.noise(0.9, 0.09, 420); this.tone(110, "sawtooth", 0.8, 0.04, 60); },
   zap() { this.tone(1200, "sawtooth", 0.25, 0.03, 300); this.noise(0.2, 0.03, 3000); },
   fanfare() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, "triangle", 0.3, 0.05, null, i * 0.12)); },
+  thud() { this.noise(0.22, 0.09, 180); this.tone(85, "sine", 0.2, 0.06, 45); },
+  rustle() { this.noise(0.16, 0.03, 4200); },
+  crack() { this.noise(0.09, 0.1, 5200); this.tone(240, "square", 0.07, 0.03, 90); },
+  /* A quiet hum behind the dragon battle. Its pitch rises as his health falls. */
+  hum: null,
+  drone(level) {
+    if (!this.ready()) { this.droneStop(); return; }
+    const t = this.ctx.currentTime, f = 55 + 45 * clamp(level, 0, 1);
+    if (!this.hum) {
+      const o = this.ctx.createOscillator(), o2 = this.ctx.createOscillator(), lp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+      o.type = o2.type = "sawtooth"; o.frequency.value = f; o2.frequency.value = f * 1.5;
+      lp.type = "lowpass"; lp.frequency.value = 260;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022, t + 1.5);
+      o.connect(lp); o2.connect(lp); lp.connect(g); g.connect(this.ctx.destination); o.start(); o2.start();
+      this.hum = { o, o2, lp, g };
+    }
+    this.hum.o.frequency.setTargetAtTime(f, t, 0.6);
+    this.hum.o2.frequency.setTargetAtTime(f * 1.5, t, 0.6);
+    this.hum.lp.frequency.setTargetAtTime(260 + 420 * level, t, 0.6);
+  },
+  droneStop() {
+    if (!this.hum) return;
+    const { o, o2, g } = this.hum, t = this.ctx.currentTime; this.hum = null;
+    g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, 0.15); o.stop(t + 0.8); o2.stop(t + 0.8);
+  },
   creak() { this.tone(90, "sawtooth", 1.1, 0.03, 60); this.noise(1.2, 0.03, 300); }
 };
 
@@ -225,9 +250,27 @@ const ui = {
     setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 360); }, 4200);
   },
 
-  conquer(ch) {
-    sfx.fanfare();
-    fx.confetti();
+  /* The signature unlock scene: a wax seal cracks, then the castle gate opens on the lesson crest. */
+  gateArt(ch) {
+    const bars = x => `<rect x="${x}" y="30" width="40" height="126" fill="#6b4423"/><path d="M${x + 13} 30 V156 M${x + 27} 30 V156" stroke="#4a2d14" stroke-width="2"/><path d="M${x} 62 H${x + 40} M${x} 126 H${x + 40}" stroke="#2f355c" stroke-width="7"/>`;
+    return `<svg class="gate" viewBox="0 0 200 172" aria-hidden="true">
+      <defs><clipPath id="gateArch"><path d="M60 156 V76 a40 42 0 0 1 80 0 V156 Z"/></clipPath>
+      <radialGradient id="gateGlow"><stop offset="0" stop-color="#fff3cf"/><stop offset=".55" stop-color="${ch.color}"/><stop offset="1" stop-color="#1b1205"/></radialGradient></defs>
+      <path d="M30 160 V26 h14 v-14 h16 v14 h16 v-14 h16 v14 h16 v-14 h16 v14 h16 v-14 h16 v14 h14 V160 Z" fill="#434a7a" stroke="#232847" stroke-width="3"/>
+      <g clip-path="url(#gateArch)">
+        <rect x="58" y="30" width="84" height="130" fill="url(#gateGlow)"/>
+        <text x="100" y="116" text-anchor="middle" font-family="Cinzel, serif" font-weight="900" font-size="44" fill="#1b1205">${ch.num}</text>
+        <g class="door door-l">${bars(60)}</g><g class="door door-r">${bars(100)}</g>
+      </g>
+      <path d="M60 156 V76 a40 42 0 0 1 80 0 V156" fill="none" stroke="#e8b04b" stroke-width="4"/>
+      <g class="wax wax-l"><path d="M100 72 a30 30 0 1 0 0 60 l-6 -14 8 -10 -9 -12 8 -11 z" fill="#b3263e" stroke="#7a1c2e" stroke-width="2"/><path d="M96 82 a20 20 0 0 0 0 40" fill="none" stroke="#e8b04b" stroke-width="2" stroke-dasharray="3 4"/></g>
+      <g class="wax wax-r"><path d="M100 72 a30 30 0 1 1 0 60 l-6 -14 8 -10 -9 -12 8 -11 z" fill="#9c1f33" stroke="#7a1c2e" stroke-width="2"/><path d="M104 82 a20 20 0 0 1 0 40" fill="none" stroke="#e8b04b" stroke-width="2" stroke-dasharray="3 4"/></g>
+    </svg>`;
+  },
+
+  conquer(ch, preview) {
+    const timers = reduced ? [] : [[450, () => sfx.crack()], [950, () => { sfx.thud(); sfx.creak(); }], [1700, () => { sfx.fanfare(); fx.confetti(); }]].map(([ms, fn]) => setTimeout(fn, ms));
+    if (reduced) sfx.fanfare();
     const i = game.idx(ch.id);
     const next = CHAMBERS[i + 1];
     const m = document.createElement("div");
@@ -237,8 +280,8 @@ const ui = {
     m.style.setProperty("--c", ch.color);
     m.innerHTML = `
       <div class="conquer-card">
-        <div class="conquer-crest">${ch.num}</div>
-        <p class="eyebrow">Lesson ${ch.num} complete</p>
+        ${this.gateArt(ch)}
+        <p class="eyebrow">${preview ? "Preview: what students see after a lesson" : `Lesson ${ch.num} complete`}</p>
         <h2>${esc(ch.name)}</h2>
         <p>Great work! ${next ? `You unlocked Lesson ${next.num}: ${esc(next.name)}.` : "You finished every lesson. Now you can face the dragon."}</p>
         <div class="btn-row center">
@@ -246,7 +289,7 @@ const ui = {
           <a class="btn btn-ghost" href="#/map">All lessons</a>
         </div>
       </div>`;
-    const close = () => m.remove();
+    const close = () => { timers.forEach(clearTimeout); m.remove(); };
     m.addEventListener("click", e => { if (e.target === m || e.target.closest("a")) close(); });
     document.addEventListener("keydown", function k(e) { if (e.key === "Escape") { close(); document.removeEventListener("keydown", k); } });
     document.body.appendChild(m);
@@ -258,13 +301,13 @@ const ui = {
     const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
     const labels = () => {
       $("#soundToggle").textContent = `Sound effects: ${store.s.muted ? "Off" : "On"}`;
-      $("#judgeToggle").textContent = store.s.judge ? "Evaluator preview: ON (everything unlocked)" : "Evaluator preview: unlock everything";
+      $("#judgeToggle").textContent = store.s.judge ? "Evaluator preview is on. Turn it off" : "Unlock everything (evaluator preview)";
     };
     labels();
     btn.addEventListener("click", e => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); });
     document.addEventListener("click", e => { if (!menu.contains(e.target)) close(); });
     document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
-    $("#soundToggle").addEventListener("click", () => { store.s.muted = !store.s.muted; store.save(); labels(); sfx.click(); });
+    $("#soundToggle").addEventListener("click", () => { store.s.muted = !store.s.muted; store.save(); labels(); if (store.s.muted) sfx.droneStop(); sfx.click(); });
     $("#judgeToggle").addEventListener("click", () => {
       store.s.judge = !store.s.judge; store.save(); labels(); close();
       ui.toast(store.s.judge ? "Evaluator preview on" : "Evaluator preview off", store.s.judge ? "Every lesson, the dragon, and the certificate are unlocked. Your progress is kept." : "Lessons unlock in order again.", "key");
@@ -426,13 +469,15 @@ const mapView = {
         <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       </defs>
       <rect width="1000" height="640" fill="url(#mSky)"/>
+      <g class="m-far">
       ${stars}
       <circle cx="880" cy="80" r="90" fill="url(#mMoon)"/><circle cx="880" cy="80" r="34" fill="#f8ecc4"/>
       <g class="cloud"><ellipse cx="200" cy="110" rx="90" ry="14" fill="#2b3165" opacity=".55"/><ellipse cx="250" cy="100" rx="60" ry="12" fill="#2b3165" opacity=".55"/></g>
       <g class="cloud c2"><ellipse cx="600" cy="170" rx="110" ry="12" fill="#2b3165" opacity=".45"/></g>
-      <path d="M0 330 L90 250 L170 300 L260 210 L360 290 L460 220 L560 280 L660 200 L760 270 L860 230 L1000 300 V640 H0 Z" fill="#141831"/>
-      <g class="map-dragon"><path d="M0 0 c8-8 18-8 22 0 c6-10 16-12 22-6 c-8 0-12 4-16 10 c-4-2-10-2-14 2 c-4-4-9-6-14-6z" fill="#e0485f" opacity=".8">
-        <animateMotion dur="14s" repeatCount="indefinite" rotate="auto" path="M500 60 C 640 40, 680 150, 560 160 C 420 170, 330 110, 400 60 C 440 30, 470 50, 500 60"/></path></g>
+      <path d="M-30 340 L90 250 L170 300 L260 210 L360 290 L460 220 L560 280 L660 200 L760 270 L860 230 L1030 310 V640 H-30 Z" fill="#141831"/>
+      </g>
+      <g class="map-dragon" ${reduced ? 'transform="translate(560,90)"' : ""}><path d="M0 0 c8-8 18-8 22 0 c6-10 16-12 22-6 c-8 0-12 4-16 10 c-4-2-10-2-14 2 c-4-4-9-6-14-6z" fill="#e0485f" opacity=".8">
+        ${reduced ? "" : `<animateMotion dur="14s" repeatCount="indefinite" rotate="auto" path="M500 60 C 640 40, 680 150, 560 160 C 420 170, 330 110, 400 60 C 440 30, 470 50, 500 60"/>`}</path></g>
       ${tower(420, 160, 160, 300, 100, "#e8b04b")}
       ${tower(250, 190, 110, 260, 80, "#4d7fe0")}
       ${tower(640, 190, 110, 260, 80, "#8b6fd6")}
@@ -470,6 +515,7 @@ const mapView = {
         <circle class="ring" r="${r + 6}" style="stroke:${color}"/>
         <circle class="sel" r="${r + 12}"/>
         <g class="disc">
+          ${open && !done && !cur ? `<circle class="door-glow" r="${r + 4}" fill="${color}"/>` : ""}
           <circle r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="4" ${open ? 'filter="url(#glow)"' : ""}/>
           <circle r="${r - 7}" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>
           ${inner}
@@ -515,7 +561,7 @@ const mapView = {
   },
 
   select(id, user) {
-    if (user) sfx.click();
+    if (user) sfx.thud();
     this.selected = id;
     $$("#mapSvg .node").forEach(n => n.classList.toggle("selected", n.dataset.id === id));
     this.renderPanel();
@@ -636,7 +682,7 @@ const chamberView = {
 
   go(step) {
     if (step === this.step) return;
-    sfx.click();
+    if (step < 3) sfx.rustle(); else sfx.click();
     this.step = clamp(step, 0, 4);
     this.renderStep();
     $("#chTabs").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
@@ -1517,7 +1563,7 @@ const quiz = {
       if (right) {
         score++; marks[k] = "right"; sfx.good();
         game.award(`q-${ch.id}-${k}`, 10, btn);
-      } else { btn.classList.add("wrong"); marks[k] = "wrong"; sfx.bad(); }
+      } else { btn.classList.add("wrong"); marks[k] = "wrong"; sfx.bad(); companions.missed(ch, k); }
       $("#qFeed", box).innerHTML = `<div class="feedback ${right ? "good" : "bad"}"><b>${right ? "Well struck!" : "Not this time."}</b> ${esc(q.why)}</div>`;
       $$(".quiz-pips span", box).forEach((s, i) => { s.className = marks[i] || (i === k ? "now" : ""); });
       const last = k === qs.length - 1;
@@ -1561,7 +1607,7 @@ const dragon = {
   W: 900, H: 420,
   ctx: null, raf: null, t: 0,
   hp: 100, shields: 3, streak: 0, queue: [], reserve: [], current: null, busy: false, timerId: null, timeLeft: 30,
-  parts: [], shake: 0, dState: "idle", fall: 0, flash: 0, knightFlash: 0, stars: [],
+  run: 0, hist: [], parts: [], shake: 0, dState: "idle", fall: 0, flash: 0, knightFlash: 0, stars: [],
 
   renderGate() {
     this.stop();
@@ -1579,9 +1625,10 @@ const dragon = {
     if (!game.dragonUnlocked()) return;
     store.s.timer = $("#timerToggle").checked; store.save();
     const pool = DRAGON.pool.map((q, i) => Object.assign({ id: i }, q));
-    this.queue = CHAMBERS.map(c => shuffle(pool.filter(q => q.ch === c.id))[0]);
+    /* One turn per lesson. Three of those turns are hands-on challenges instead of questions. */
+    this.queue = CHAMBERS.map(c => BATTLE_TASKS.find(t => t.ch === c.id) || shuffle(pool.filter(q => q.ch === c.id))[0]);
     this.reserve = shuffle(pool.filter(q => !this.queue.includes(q)));
-    this.hp = 100; this.shields = 3; this.streak = 0; this.busy = false; this.parts = []; this.dState = "idle"; this.fall = 0; this.maxStreak = 0;
+    this.hp = 100; this.shields = 3; this.streak = 0; this.busy = false; this.parts = []; this.dState = "idle"; this.fall = 0; this.maxStreak = 0; this.hist = [];
     $("#dragonGate").hidden = true; $("#battleEnd").hidden = true; $("#battle").hidden = false;
     this.cv = $("#battleCanvas");
     this.ctx = fitCanvas(this.cv, this.W, this.H);
@@ -1589,17 +1636,22 @@ const dragon = {
     this.hudUpdate();
     sfx.roar();
     this.loop();
+    this.run++;
+    sfx.drone(0);
     const onResize = () => { if (this.cv) this.ctx = fitCanvas(this.cv, this.W, this.H); };
     window.addEventListener("resize", onResize);
     router.onLeave(() => { this.stop(); window.removeEventListener("resize", onResize); });
     $("#battle").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-    setTimeout(() => this.next(), 700);
+    this.later(() => this.next(), 700);
   },
 
-  stop() { cancelAnimationFrame(this.raf); this.raf = null; clearInterval(this.timerId); },
+  stop() { cancelAnimationFrame(this.raf); this.raf = null; clearInterval(this.timerId); this.run++; sfx.droneStop(); },
+  /* Runs only if the same battle is still going, so nothing fires after the player leaves. */
+  later(fn, ms) { const run = this.run; setTimeout(() => { if (run === this.run) fn(); }, ms); },
 
   hudUpdate() {
     $("#dragonHp").style.width = Math.max(0, this.hp) + "%";
+    if (this.raf && this.hp > 0) sfx.drone(1 - this.hp / 100);
     const sh = '<path d="M17 2 L31 7 V18 C31 27 25 33 17 36 C9 33 3 27 3 18 V7 Z"/>';
     $("#shields").innerHTML = [0, 1, 2].map(i => `<svg class="shield-ico ${i >= this.shields ? "broken" : ""}" viewBox="0 0 34 38" aria-label="${i < this.shields ? "shield" : "broken shield"}">${sh}</svg>`).join("");
     const st = $("#streak");
@@ -1614,9 +1666,15 @@ const dragon = {
     $("#attackDesc").textContent = q.desc;
     banner.classList.remove("flash"); void banner.offsetWidth; banner.classList.add("flash");
     $("#spellQ").textContent = q.q;
-    const runes = ["A", "B", "C", "D"];
-    $("#spells").innerHTML = shuffle(q.choices.map((c, i) => i)).map((ci, n) => `<button type="button" class="spell" data-ci="${ci}"><span class="rune">${runes[n]}</span><span>${esc(q.choices[ci])}</span></button>`).join("");
-    $$("#spells .spell").forEach(b => b.addEventListener("click", () => this.answer(parseInt(b.dataset.ci, 10) === q.correct, b)));
+    const box = $("#spells");
+    box.classList.toggle("is-task", !!q.mech);
+    if (q.mech) { box.innerHTML = ""; q.mount(box, ok => this.answer(ok, null)); }
+    else {
+      const runes = ["A", "B", "C", "D"];
+      $("#spells").innerHTML = shuffle(q.choices.map((c, i) => i)).map((ci, n) => `<button type="button" class="spell" data-ci="${ci}"><span class="rune">${runes[n]}</span><span>${esc(q.choices[ci])}</span></button>`).join("");
+      $$("#spells .spell").forEach(b => b.addEventListener("click", () => this.answer(parseInt(b.dataset.ci, 10) === q.correct, b)));
+    }
+    this.askedAt = performance.now();
     $("#battleLog").textContent = ""; $("#battleLog").className = "battle-log";
     this.dState = "charge";
     this.busy = false;
@@ -1649,6 +1707,9 @@ const dragon = {
     this.busy = true;
     clearInterval(this.timerId);
     const q = this.current;
+    this.hist.push({ ch: q.ch, right, secs: (performance.now() - this.askedAt) / 1000, name: q.attack });
+    $$("#spells button, #spells input").forEach(b => { b.disabled = true; });
+    $$("#spells [data-key]").forEach(b => b.classList.add("right"));
     $$("#spells .spell").forEach(b => {
       b.disabled = true;
       if (parseInt(b.dataset.ci, 10) === q.correct) b.classList.add("right");
@@ -1657,16 +1718,16 @@ const dragon = {
     if (right) {
       this.streak++; this.maxStreak = Math.max(this.maxStreak, this.streak);
       const crit = this.streak >= 3;
-      const dmg = crit ? 18 : 13;
+      const dmg = crit ? 14 : 11;
       sfx.zap();
       this.cast(crit);
-      setTimeout(() => {
+      this.later(() => {
         this.hp = Math.max(0, this.hp - dmg);
-        this.flash = 14; this.shake = 10; sfx.tone(150, "square", 0.2, 0.05, 80);
+        this.flash = 14; this.shake = crit ? 20 : 8; if (crit) sfx.thud(); sfx.tone(150, "square", 0.2, 0.05, 80);
         this.float(`−${dmg}${crit ? " CRITICAL!" : ""}`, 600, 150, crit ? "#f6cf7a" : "#ffffff");
         this.hudUpdate();
-        if (this.hp <= 0) setTimeout(() => this.victory(), 400);
-        else setTimeout(() => this.next(), 1300);
+        if (this.hp <= 0) this.later(() => this.victory(), 400);
+        else this.later(() => this.next(), q.mech ? 4200 : 1300);
       }, 520);
       log.textContent = crit ? "A critical strike! Your streak supercharges the spell." : "Your counter-spell shatters his lie!";
       log.className = "battle-log good";
@@ -1677,17 +1738,19 @@ const dragon = {
       if (btn) btn.classList.add("wrong");
       sfx.roar();
       this.breathe();
-      setTimeout(() => {
+      this.later(() => {
         this.shields--; this.knightFlash = 16; this.shake = 14;
         this.float("Shield broken!", 170, 230, "#ffb3bf");
         this.hudUpdate();
+        if (this.shields < 0) this.shields = 0;
         $(".arena").classList.remove("shake"); void $(".arena").offsetWidth; $(".arena").classList.add("shake");
-        if (this.shields <= 0) setTimeout(() => this.defeat(), 700);
-        else { this.reserve.push(q); setTimeout(() => this.next(), 1900); }
+        if (this.shields <= 0) this.later(() => this.defeat(), 700);
+        else { this.reserve.push(q); this.later(() => this.next(), q.mech ? 4800 : 1900); }
       }, 650);
       log.textContent = timeout ? "Too slow! The dragon's fire reaches you first." : "The lie holds, and the dragon's fire breaks through. The highlighted spell was the true counter.";
       log.className = "battle-log bad";
     }
+    if (q.why) log.textContent = `${right ? "Direct hit!" : timeout ? "Too slow!" : "Not quite."} ${q.why}`;
     this.hudUpdate();
   },
 
@@ -1696,7 +1759,7 @@ const dragon = {
     sfx.fanfare(); setTimeout(() => sfx.fanfare(), 500);
     fx.confetti(140);
     const first = !store.s.dragon.defeated;
-    store.s.dragon.defeated = true; store.save();
+    store.s.dragon.defeated = true; store.s.recap = recap.build(this); store.save();
     game.award("dragon-win", 300, $("#battleCanvas"));
     game.unlock("dragonslayer");
     if (this.shields === 3) game.unlock("unscathed");
@@ -1707,6 +1770,7 @@ const dragon = {
       $("#beIcon").innerHTML = `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#9c1f33"/><circle cx="60" cy="60" r="44" fill="none" stroke="#e8b04b" stroke-width="2" stroke-dasharray="3 4"/><g transform="translate(30,30) scale(2.5)" fill="none" stroke="#f6cf7a" stroke-width="1.6" stroke-linejoin="round">${ICON.sword}</g></svg>`;
       $("#beTitle").textContent = "Vortigrax is vanquished!";
       $("#beText").textContent = `${first ? "The Dragon of False Information crashes from the keep, and the Citadel is free. " : "You have bested the dragon once again. "}You finished with ${this.shields} of 3 shields and a best streak of ${this.maxStreak}. Your Certificate of Knighthood is waiting on the My Progress page.`;
+      recap.show($("#beText"), store.s.recap);
       $("#beActions").innerHTML = `<a class="btn btn-gold btn-lg" href="#/honors">Get your certificate</a><a class="btn btn-ghost btn-lg" href="#/map">All lessons</a>`;
       router.onLeave(() => {});
     }, 2600);
@@ -1718,6 +1782,7 @@ const dragon = {
     const end = $("#battleEnd"); end.hidden = false;
     $("#beIcon").innerHTML = `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#2f355c"/><g transform="translate(30,30) scale(2.5)" fill="none" stroke="#e0485f" stroke-width="1.6" stroke-linejoin="round">${ICON.dragon}</g></svg>`;
     $("#beTitle").textContent = "The keep has fallen... for now";
+    recap.show($("#beText"), recap.build(this));
     $("#beText").textContent = "Vortigrax broke all three of your shields. That is okay! Look over the lessons that tricked you, then try again.";
     $("#beActions").innerHTML = `<button type="button" class="btn btn-ember btn-lg" id="retryBattle">Try again</button><a class="btn btn-ghost btn-lg" href="#/map">Review lessons</a>`;
     $("#retryBattle").addEventListener("click", () => this.start());
@@ -1749,6 +1814,7 @@ const dragon = {
     if (!c) return;
     c.save();
     c.clearRect(0, 0, W, H);
+    if (reduced) this.shake = 0;
     if (this.shake > 0) { c.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake); this.shake *= 0.88; if (this.shake < 0.3) this.shake = 0; }
     const rage = this.hp < 50;
     const sky = c.createLinearGradient(0, 0, 0, H);
@@ -1775,6 +1841,10 @@ const dragon = {
     for (let y = 352; y < H; y += 24) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); for (let x = (y / 24 % 2) * 30; x < W; x += 60) { c.beginPath(); c.moveTo(x, y - 24); c.lineTo(x, y); c.stroke(); } }
     this.drawKnight(c, 170, 300, t);
 
+    /* Embers rise faster and thicker as Vortigrax weakens. */
+    const heat = 1 - this.hp / 100;
+    if (!reduced && Math.random() < 0.06 + heat * 0.4) this.parts.push({ type: "ember", x: Math.random() * W, y: H + 6, vx: (Math.random() - 0.5) * 0.8, vy: -(0.7 + heat * 3 + Math.random()), life: 260, max: 260, size: 1.2 + Math.random() * 2 });
+
     this.parts = this.parts.filter(p => {
       if (p.delay > 0) { p.delay--; return true; }
       if (p.type === "spark") {
@@ -1792,6 +1862,10 @@ const dragon = {
         const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
         g.addColorStop(0, `rgba(255,240,180,${a})`); g.addColorStop(0.4, `rgba(255,140,40,${a * 0.9})`); g.addColorStop(1, "rgba(200,30,40,0)");
         c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, p.size * (1.4 - a * 0.4), 0, 7); c.fill();
+      } else if (p.type === "ember") {
+        p.x += p.vx + Math.sin((p.y + p.life) / 40) * 0.4; p.y += p.vy;
+        c.fillStyle = `rgba(255,${120 + Math.floor(a * 90)},60,${a * 0.85})`; c.beginPath(); c.arc(p.x, p.y, p.size, 0, 7); c.fill();
+        if (p.y < -10) return false;
       } else if (p.type === "burst") {
         p.x += p.vx; p.y += p.vy; c.globalAlpha = a; c.fillStyle = p.color; c.fillRect(p.x, p.y, 3, 3); c.globalAlpha = 1;
       } else if (p.type === "smoke") {
@@ -1919,24 +1993,28 @@ const honors = {
     $("#crestRow").innerHTML = CHAMBERS.map(c => `<span class="crest ${game.isDone(c.id) ? "won" : ""}" style="--c:${c.color}" title="${esc(c.name)}">${c.num}</span>`).join("") +
       `<span class="crest ${store.s.dragon.defeated ? "won" : ""}" style="--c:#e0485f" title="Dragonslayer">${icon("dragon").replace("<svg", '<svg style="width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:2"')}</span>`;
     $("#achGrid").innerHTML = ACHIEVEMENTS.map(a => `<div class="ach ${store.s.ach[a.id] ? "won" : ""}"><span class="ach-ico">${icon(a.icon)}</span><span><strong>${esc(a.name)}</strong><small>${esc(a.desc)}</small></span></div>`).join("");
+    recap.show($("#achGrid"), store.s.recap, true);
     this.cert();
   },
   unlocked() { return store.s.dragon.defeated || store.s.judge; },
   cert() {
     const name = store.s.name.trim();
-    $("#certName").value = store.s.name;
-    $("#certNameOut").textContent = name || "Your Name";
-    $("#certRank").textContent = game.rankInfo().title;
-    $("#certGold").textContent = store.s.gold;
-    $("#certAch").textContent = `${Object.keys(store.s.ach).length} / ${ACHIEVEMENTS.length}`;
+    /* Judges see a filled-in sample until they type a name. Typing one switches to real progress. */
+    const sample = store.s.judge && !store.s.dragon.defeated && !name;
+    if ($("#certName").value !== store.s.name) $("#certName").value = store.s.name;
+    $("#certStage").classList.toggle("is-sample", sample);
+    $("#certNameOut").textContent = name || (sample ? "Sample Student" : "Your Name");
+    $("#certRank").textContent = sample ? RANKS[RANKS.length - 1].title : game.rankInfo().title;
+    $("#certGold").textContent = sample ? RANKS[RANKS.length - 1].min : store.s.gold;
+    $("#certAch").textContent = `${sample ? ACHIEVEMENTS.length : Object.keys(store.s.ach).length} / ${ACHIEVEMENTS.length}`;
     $("#certDate").textContent = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
     const open = this.unlocked();
     $("#certStage").classList.toggle("locked", !open);
-    $("#certNote").textContent = open ? (store.s.dragon.defeated ? "Your certificate is ready. Enter your name, then print it (choose landscape, or save as PDF)." : "Evaluator preview: the certificate is shown unlocked.") : "Your certificate unlocks after you defeat Vortigrax in the Dragon's Keep.";
+    $("#certNote").textContent = open ? (store.s.dragon.defeated ? "Your certificate is ready. Enter your name, then print it (choose landscape, or save as PDF)." : sample ? "This is a filled-in sample for judges. Type a name to see a certificate with your own progress." : "Evaluator preview: the certificate is shown unlocked.") : "Your certificate unlocks after you defeat Vortigrax in the Dragon's Keep.";
     $("#printBtn").classList.toggle("is-locked", !open);
   },
   init() {
-    $("#certName").addEventListener("input", e => { store.s.name = e.target.value.slice(0, 40); store.save(); $("#certNameOut").textContent = store.s.name.trim() || "Your Name"; });
+    $("#certName").addEventListener("input", e => { store.s.name = e.target.value.slice(0, 40); store.save(); this.cert(); });
     $("#printBtn").addEventListener("click", () => {
       if (!this.unlocked()) return;
       if (!store.s.name.trim()) { ui.toast("Add your name first", "Type the name you want on your certificate.", "quill", true); $("#certName").focus(); return; }

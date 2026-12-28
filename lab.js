@@ -8,8 +8,6 @@ const LC = {
 };
 function seeded(seed) { let s = seed % 2147483647; if (s <= 0) s += 2147483646; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }
 function gauss(r) { let u = 0, v = 0; while (!u) u = r(); while (!v) v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-function erf(x) { const s = Math.sign(x); x = Math.abs(x); const t = 1 / (1 + 0.3275911 * x); const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x); return s * y; }
-const normCdf = (x, m, s) => 0.5 * (1 + erf((x - m) / (s * Math.SQRT2)));
 
 function plotFrame(ctx, W, H, P, xLabel, yLabel) {
   ctx.clearRect(0, 0, W, H);
@@ -162,6 +160,19 @@ const LAB_MODELS = [
         sfx.tone(cls ? 700 : 400, "triangle", 0.08, 0.04); draw();
       });
       const resize = () => { ctx = fitCanvas(cv, W, H); draw(); };
+      st.hood = () => {
+        if (!pts.length) return "<p>Add a rider to the field to see the math.</p>";
+        const p = pts[pts.length - 1], u = 2 * p.x - 1, v = 2 * p.y - 1, z = w[0] * u + w[1] * v + w[2], pr = sigm(z);
+        const g = [0, 0, 0]; pts.forEach(q => { const a = 2 * q.x - 1, b = 2 * q.y - 1, e = sigm(w[0] * a + w[1] * b + w[2]) - q.c; g[0] += e * a; g[1] += e * b; g[2] += e; });
+        const n = k => (g[k] / pts.length), f = q => q.toFixed(3);
+        return `<p>The newest rider is a <b>${p.c ? "knight" : "bandit"}</b> with speed ${u.toFixed(2)} and shine ${v.toFixed(2)} (scaled from −1 to 1).</p>
+          <code>z = (${f(w[0])} × ${u.toFixed(2)}) + (${f(w[1])} × ${v.toFixed(2)}) + (${f(w[2])}) = ${f(z)}</code>
+          <code>chance of knight = sigmoid(${f(z)}) = ${(pr * 100).toFixed(1)}%</code>
+          <p>The next step moves each weight against its gradient. Learning rate = ${lr}.</p>
+          <code>w₁: ${f(w[0])} − ${lr} × (${f(n(0))}) = ${f(w[0] - lr * n(0))}</code>
+          <code>w₂: ${f(w[1])} − ${lr} × (${f(n(1))}) = ${f(w[1] - lr * n(1))}</code>
+          <code>b: ${f(w[2])} − ${lr} × (${f(n(2))}) = ${f(w[2] - lr * n(2))}</code>`;
+      };
       load("easy");
       requestAnimationFrame(resize);
       window.addEventListener("resize", resize);
@@ -263,6 +274,18 @@ const LAB_MODELS = [
       const up = () => { if (drag) { drag = null; draw(); } };
       cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
       const resize = () => { ctx = fitCanvas(cv, W, H); draw(); };
+      st.hood = () => {
+        const n = pts.length, sum = pts.reduce((s, p) => s + (p.y - (m * p.x + c)) ** 2, 0);
+        const gm = pts.reduce((s, p) => s + 2 * (m * p.x + c - p.y) * p.x, 0) / n, gc = pts.reduce((s, p) => s + 2 * (m * p.x + c - p.y), 0) / n;
+        const p = pts[0], yh = m * p.x + c, way = (g, a, b) => Math.abs(g) < 0.05 ? "flat, so leave it alone" : g > 0 ? a : b;
+        return `<code>predicted score = ${m.toFixed(2)} × hours + ${c.toFixed(2)}</code>
+          <p>First student: ${p.x.toFixed(1)} hours, real score ${p.y.toFixed(1)}.</p>
+          <code>error² = (${p.y.toFixed(1)} − ${yh.toFixed(1)})² = ${((p.y - yh) ** 2).toFixed(1)}</code>
+          <code>MSE = ${sum.toFixed(1)} ÷ ${n} students = ${(sum / n).toFixed(2)}</code>
+          <p>The gradient says which way to move each number.</p>
+          <code>slope gradient = ${gm.toFixed(2)} (${way(gm, "lower the slope", "raise the slope")})</code>
+          <code>start gradient = ${gc.toFixed(2)} (${way(gc, "lower the start", "raise the start")})</code>`;
+      };
       sync(); requestAnimationFrame(resize);
       window.addEventListener("resize", resize);
       return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
@@ -271,16 +294,16 @@ const LAB_MODELS = [
 
   {
     id: "network", name: "Inside a Neural Network", icon: "dragon", wing: "foundations", chamber: "armory",
-    what: "Flip a creature's features on and off and watch signals flow through a small network that decides: dragon or not?",
+    what: "Turn a small neural network in 3D and watch signals flow through it as it decides: dragon or not?",
     goal: "Test at least three different creatures and watch how the network's decision changes.",
     tryList: [
       "Click <b>Dragon</b>, then <b>Bird</b>. Which hidden neurons light up for each?",
       "Try the <b>Fire lizard</b>. Why is the network unsure?",
       "Turn <b>Breathes fire</b> on and off for any creature. How much does the output change?",
-      "Click any circle in the diagram to see the math inside it."
+      "Drag the network to look around it. Tap a neuron to see the math inside it."
     ],
     explain: `<p>This network has three <strong>layers</strong>. The <strong>inputs</strong> are features of a creature. The three <strong>hidden neurons</strong> each detect a bigger idea: "Is it a flier?", "Is it a reptile?", and "Is it dangerous?" The <strong>output</strong> combines those ideas into one answer.</p>
-      <p>Each line is a <strong>weight</strong>. <span class="key-gold">Gold lines</span> push the next neuron up, and <span class="key-blue">blue lines</span> push it down. Thicker lines are stronger weights, and the moving dashes show how much signal is flowing right now.</p>
+      <p>Each line is a <strong>weight</strong>. <span class="key-gold">Gold lines</span> push the next neuron up, and <span class="key-blue">blue lines</span> push it down. Thicker lines are stronger weights, and brighter lines carry more signal right now. Turning the network changes your view, not the answer.</p>
       <p>In real networks nobody names the hidden neurons. Training discovers useful in-between ideas on its own. We labeled these so you can see the kind of thing hidden layers learn.</p>`,
     mount(st, done) {
       const IN = [{ k: "wings", label: "Has wings" }, { k: "scales", label: "Has scales" }, { k: "fire", label: "Breathes fire" }, { k: "size", label: "Size", slider: true }, { k: "water", label: "Lives in water" }];
@@ -291,24 +314,26 @@ const LAB_MODELS = [
         "Crocodile": { wings: 0, scales: 1, fire: 0, size: 0.6, water: 1 }, "Griffin": { wings: 1, scales: 0, fire: 0, size: 0.7, water: 0 },
         "Fire lizard": { wings: 0, scales: 1, fire: 1, size: 0.1, water: 0 }, "Sea serpent": { wings: 0, scales: 1, fire: 0, size: 0.9, water: 1 }
       };
+      const W = 600, H = 420;
       let x = Object.assign({}, PRE.Dragon); const tried = new Set();
-      const inY = [60, 130, 200, 270, 340], hidY = [100, 200, 300], X0 = 168, X1 = 368, X2 = 548, OY = 200;
-      let edges = "";
-      HID.forEach((h, j) => IN.forEach((inp, i) => { if (h.w[inp.k] != null) edges += `<path class="net-edge" data-e="i${i}h${j}" d="M${X0} ${inY[i]} C ${X0 + 90} ${inY[i]}, ${X1 - 90} ${hidY[j]}, ${X1} ${hidY[j]}"/>`; }));
-      HID.forEach((h, j) => { edges += `<path class="net-edge" data-e="h${j}o" d="M${X1} ${hidY[j]} C ${X1 + 80} ${hidY[j]}, ${X2 - 80} ${OY}, ${X2} ${OY}"/>`; });
-      const node = (id, cx, cy, r) => `<g class="net-node" data-n="${id}" tabindex="0" role="button"><circle cx="${cx}" cy="${cy}" r="${r}" class="nn-bg"/><circle cx="${cx}" cy="${cy}" r="${r}" class="nn-fill"/><text x="${cx}" y="${cy + 5}" class="nn-val"></text></g>`;
+
+      /* Every neuron has a real position in 3D. Column 0 is inputs, 1 is hidden, 2 is output. */
+      const nodes = [
+        ...IN.map((n, i) => ({ id: "i" + i, L: 0, label: n.label, x: -200, y: (i - 2) * 70, z: [45, -40, 50, -45, 35][i], r: 17 })),
+        ...HID.map((n, j) => ({ id: "h" + j, L: 1, label: n.label, x: 0, y: (j - 1) * 112, z: [-70, 80, -60][j], r: 22 })),
+        { id: "o", L: 2, label: OUT.label, x: 200, y: 0, z: 0, r: 30 }
+      ];
+      const at = id => nodes.findIndex(n => n.id === id);
+      const edges = [];
+      HID.forEach((h, j) => IN.forEach((inp, i) => { if (h.w[inp.k] != null) edges.push({ a: at("i" + i), b: at("h" + j), w: h.w[inp.k], L: 0 }); }));
+      HID.forEach((h, j) => edges.push({ a: at("h" + j), b: at("o"), w: OUT.w[j], L: 1 }));
+
       st.innerHTML = `
         <div class="lab-grid">
           <div class="lab-vis">
-            <svg class="net-svg" viewBox="0 0 640 400" role="img" aria-label="Neural network diagram">
-              <rect width="640" height="400" rx="14" fill="#0d1028"/>
-              <text x="${X0}" y="26" class="nn-col">INPUTS</text><text x="${X1}" y="26" class="nn-col">HIDDEN LAYER</text><text x="${X2}" y="26" class="nn-col">OUTPUT</text>
-              ${edges}
-              ${IN.map((inp, i) => node("i" + i, X0, inY[i], 22) + `<text x="${X0 - 32}" y="${inY[i] + 5}" class="nn-lbl" text-anchor="end">${inp.label}</text>`).join("")}
-              ${HID.map((h, j) => node("h" + j, X1, hidY[j], 28) + `<text x="${X1}" y="${hidY[j] + 46}" class="nn-lbl">${h.label}</text>`).join("")}
-              ${node("o", X2, OY, 36)}<text x="${X2}" y="${OY + 56}" class="nn-lbl">${OUT.label}</text>
-            </svg>
-            <p class="lab-cap" id="netInfo">Click any circle to see the math inside it.</p>
+            <canvas class="lab-cv net3d-cv" tabindex="0" role="img" aria-label="A 3D neural network with five inputs, three hidden neurons, and one output. Drag it, or use the arrow keys, to turn it."></canvas>
+            <p class="lab-cap" id="netInfo" aria-live="polite">Drag to turn the network. Tap a neuron to see the math inside it.</p>
+            <div class="btn-row"><button type="button" class="btn btn-gold btn-sm" id="netSend">Send a signal</button><button type="button" class="btn btn-ghost btn-sm" id="netSpin"></button></div>
           </div>
           <div class="lab-side">
             <div class="lab-ctl"><span class="lab-lbl">Choose a creature</span><div class="chip-row" id="netPre">${Object.keys(PRE).map(k => `<button type="button" class="chip" data-p="${k}">${k}</button>`).join("")}</div></div>
@@ -317,56 +342,145 @@ const LAB_MODELS = [
               <label class="lab-lbl" for="netSize">Size <b id="netSizeV"></b></label><input type="range" id="netSize" min="0" max="1" step="0.05" value="0.9">
             </div>
             <div class="net-out"><span class="lab-lbl">Network's answer</span><strong id="netPct">0%</strong><div class="meter big"><span id="netMeter"></span></div><p class="lab-verdict" id="netVerdict"></p></div>
+            <div class="lab-ctl"><span class="lab-lbl">See the math in a neuron</span><div class="chip-row" id="netMath">${[...HID.map((h, j) => ["h" + j, h.label]), ["o", OUT.label]].map(([id, l]) => `<button type="button" class="chip" data-n="${id}">${l}</button>`).join("")}</div></div>
           </div>
         </div>`;
-      const svg = $(".net-svg", st);
+      const cv = $(".lab-cv", st);
+      let ctx = null, raf = null, last = 0, clock = 0, base = -0.35, ax = 0.12, moving = !reduced, drag = null, sig = null, picked = null;
+
       const forward = () => {
         const xs = IN.map(i => x[i.k]);
         const hz = HID.map(h => IN.reduce((s, inp) => s + (h.w[inp.k] || 0) * x[inp.k], h.b)), ha = hz.map(sigm);
         const oz = ha.reduce((s, a, j) => s + OUT.w[j] * a, OUT.b);
         return { xs, hz, ha, oz, oa: sigm(oz) };
       };
-      const styleEdge = (id, wgt, act) => {
-        const el = $(`[data-e="${id}"]`, svg); if (!el) return;
-        const flow = act * Math.abs(wgt);
-        el.style.stroke = wgt > 0 ? LC.gold : LC.blue;
-        el.style.strokeWidth = 1 + Math.abs(wgt) * 1.1;
-        el.style.opacity = 0.15 + Math.min(0.85, flow / 3);
-        el.style.animationDuration = (2.6 - Math.min(2.2, flow * 0.6)) + "s";
-        el.style.animationPlayState = flow > 0.05 && !reduced ? "running" : "paused";
+      const levels = f => [...f.xs, ...f.ha, f.oa];
+      const ay = () => base + Math.sin(clock * 0.5) * 0.4;
+      const project = n => {
+        const cy = Math.cos(ay()), sy = Math.sin(ay()), cx = Math.cos(ax), sx = Math.sin(ax);
+        const x1 = n.x * cy + n.z * sy, z1 = -n.x * sy + n.z * cy;
+        const y1 = n.y * cx - z1 * sx, z2 = n.y * sx + z1 * cx;
+        const f = 620 / (620 + z2);
+        return { x: x1 * f, y: y1 * f, f, z: z2 };
       };
-      const setNode = (id, a, txt) => { const g = $(`[data-n="${id}"]`, svg); $(".nn-fill", g).style.opacity = 0.12 + a * 0.88; $(".nn-val", g).textContent = txt; };
+      /* Shrinks the picture a little when a turn would push a neuron out of the frame. */
+      const place = () => {
+        const P = nodes.map(project);
+        const s = Math.min(1, ...P.map(p => (H / 2 - 48) / Math.max(1, Math.abs(p.y))), ...P.map(p => (W / 2 - 62) / Math.max(1, Math.abs(p.x))));
+        return P.map(p => ({ x: W / 2 + p.x * s, y: H / 2 - 10 + p.y * s, f: p.f * s, z: p.z }));
+      };
+      const draw = () => {
+        if (!ctx) return;
+        const f = forward(), lv = levels(f), P = place();
+        const fs = clamp(14 * 600 / (cv.clientWidth || 600) * 0.8, 14, 22);
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = LC.bg; ctx.fillRect(0, 0, W, H);
+        edges.forEach(e => {
+          const a = P[e.a], b = P[e.b], flow = lv[e.a] * Math.abs(e.w);
+          const lit = !picked || nodes[e.b].id === picked;
+          ctx.globalAlpha = (0.16 + Math.min(0.8, flow / 3)) * (lit ? 1 : 0.25);
+          ctx.strokeStyle = e.w > 0 ? LC.gold : LC.blue;
+          ctx.lineWidth = (1 + Math.abs(e.w)) * (a.f + b.f) / 2;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          ctx.globalAlpha = 1;
+          if (sig && Math.floor(sig.t) === e.L && flow > 0.05) {
+            const t = sig.t - e.L;
+            ctx.beginPath(); ctx.arc(lerp(a.x, b.x, t), lerp(a.y, b.y, t), 4 + Math.min(4, flow), 0, 7);
+            ctx.fillStyle = "#fff"; ctx.shadowColor = e.w > 0 ? LC.gold : LC.blue; ctx.shadowBlur = 14; ctx.fill(); ctx.shadowBlur = 0;
+          }
+        });
+        nodes.map((_, i) => i).sort((a, b) => P[b].z - P[a].z).forEach(i => {
+          const n = nodes[i], p = P[i], r = n.r * p.f, v = lv[i];
+          const g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, r * 0.1, p.x, p.y, r);
+          g.addColorStop(0, "#fff3cf"); g.addColorStop(0.55, LC.gold); g.addColorStop(1, "#8a5a1c");
+          ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.fillStyle = "#1b1f3a"; ctx.fill();
+          ctx.globalAlpha = 0.1 + v * 0.9; ctx.fillStyle = g;
+          if (v > 0.6) { ctx.shadowColor = LC.gold; ctx.shadowBlur = 16; }
+          ctx.fill(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+          ctx.lineWidth = picked === n.id ? 4 : 2; ctx.strokeStyle = picked === n.id ? "#fff" : LC.gold; ctx.stroke();
+          ctx.textAlign = "center"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0b0d1c";
+          const val = n.L === 0 ? (IN[i].slider ? v.toFixed(1) : v ? "yes" : "no") : n.L === 1 ? v.toFixed(2) : Math.round(v * 100) + "%";
+          ctx.font = `700 ${Math.round(fs * 0.85)}px 'IBM Plex Mono', monospace`; ctx.lineWidth = 3; ctx.fillStyle = "#fff";
+          ctx.strokeText(val, p.x, p.y + fs * 0.3); ctx.fillText(val, p.x, p.y + fs * 0.3);
+          ctx.font = `700 ${Math.round(fs)}px 'Alegreya Sans', sans-serif`; ctx.lineWidth = 4; ctx.fillStyle = "#f5ead0";
+          ctx.strokeText(n.label, p.x, p.y + r + fs); ctx.fillText(n.label, p.x, p.y + r + fs);
+        });
+      };
+      const loop = now => {
+        const dt = clamp((now - last) / 1000, 0, 0.1); last = now;
+        if (moving && !drag) clock += dt;
+        if (sig) { sig.t += dt * 1.3; if (sig.t >= 2) { sig = null; sfx.tone(300 + forward().oa * 600, "triangle", 0.15, 0.05); } }
+        draw();
+        raf = moving || sig ? requestAnimationFrame(loop) : null;
+      };
+      const wake = () => { if (raf) return; last = performance.now(); raf = requestAnimationFrame(loop); };
+      const send = () => { if (reduced) { draw(); return; } sig = { t: 0 }; wake(); };
+
       const update = () => {
         const f = forward();
-        IN.forEach((inp, i) => setNode("i" + i, f.xs[i], inp.slider ? f.xs[i].toFixed(2) : (f.xs[i] ? "yes" : "no")));
-        HID.forEach((h, j) => { setNode("h" + j, f.ha[j], f.ha[j].toFixed(2)); IN.forEach((inp, i) => { if (h.w[inp.k] != null) styleEdge(`i${i}h${j}`, h.w[inp.k], f.xs[i]); }); styleEdge(`h${j}o`, OUT.w[j], f.ha[j]); });
-        setNode("o", f.oa, Math.round(f.oa * 100) + "%");
         $$(".tog", st).forEach(b => { const on = !!x[b.dataset.k]; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
         $("#netSize", st).value = x.size; $("#netSizeV", st).textContent = x.size < 0.34 ? "small" : x.size < 0.67 ? "medium" : "huge";
         $("#netPct", st).textContent = Math.round(f.oa * 100) + "% dragon";
         const meter = $("#netMeter", st); meter.style.width = (f.oa * 100) + "%"; meter.style.background = f.oa > 0.7 ? "linear-gradient(90deg,#a8731f,#f6cf7a)" : f.oa < 0.3 ? "linear-gradient(90deg,#2b4f9e,#8fb3ff)" : "linear-gradient(90deg,#8b6fd6,#b9a6ff)";
         $("#netVerdict", st).textContent = f.oa > 0.7 ? "🐉 Definitely a dragon!" : f.oa < 0.3 ? "Not a dragon." : "Unsure: the evidence is mixed.";
-        return f;
+        if (picked) explainNode(picked);
+        draw();
+      };
+      const mathOf = id => {
+        const f = forward();
+        if (id[0] === "i") { const i = +id.slice(1); return `Input "${IN[i].label}" = ${f.xs[i].toFixed(2)}. Inputs are just numbers describing the creature.`; }
+        const signed = v => `${v < 0 ? "−" : "+"} ${Math.abs(v)}`;
+        if (id[0] === "h") { const j = +id.slice(1), h = HID[j]; return `${h.label} = sigmoid(` + Object.entries(h.w).map(([k, wv]) => `${wv < 0 ? "−" + -wv : wv}×${x[k].toFixed(2)}`).join(" + ") + ` ${signed(h.b)}) = sigmoid(${f.hz[j].toFixed(2)}) = ${f.ha[j].toFixed(2)}`; }
+        return `Dragon? = sigmoid(` + OUT.w.map((wv, j) => `${wv}×${f.ha[j].toFixed(2)}`).join(" + ") + ` ${signed(OUT.b)}) = sigmoid(${f.oz.toFixed(2)}) = ${f.oa.toFixed(2)}`;
       };
       const explainNode = id => {
-        const f = forward(); let t;
-        if (id[0] === "i") { const i = +id.slice(1); t = `Input "${IN[i].label}" = ${f.xs[i].toFixed(2)}. Inputs are just numbers describing the creature.`; }
-        else if (id[0] === "h") { const j = +id.slice(1), h = HID[j]; t = `${h.label} = sigmoid(` + Object.entries(h.w).map(([k, wv]) => `${wv}×${x[k].toFixed(1)}`).join(" + ") + ` ${h.b < 0 ? "−" : "+"} ${Math.abs(h.b)}) = sigmoid(${f.hz[j].toFixed(2)}) = ${f.ha[j].toFixed(2)}`; }
-        else t = `Dragon? = sigmoid(` + OUT.w.map((wv, j) => `${wv}×${f.ha[j].toFixed(2)}`).join(" + ") + ` − 5) = sigmoid(${f.oz.toFixed(2)}) = ${f.oa.toFixed(2)}`;
-        $("#netInfo", st).textContent = t;
+        picked = id; $("#netInfo", st).textContent = mathOf(id);
+        $$("#netMath .chip", st).forEach(b => b.classList.toggle("on", b.dataset.n === id));
       };
-      $$(".chip", st).forEach(b => b.addEventListener("click", () => {
-        x = Object.assign({}, PRE[b.dataset.p]); tried.add(b.dataset.p);
-        $$(".chip", st).forEach(c => c.classList.toggle("on", c === b));
-        const f = update(); sfx.tone(300 + f.oa * 600, "triangle", 0.15, 0.05);
-        if (tried.size >= 3) done("You've watched the network judge three creatures. Notice how the hidden layer builds bigger ideas from simple features.");
+      const test = key => { tried.add(key); if (tried.size >= 3) done("You've watched the network judge three creatures. Notice how the hidden layer builds bigger ideas from simple features."); };
+
+      $$("#netPre .chip", st).forEach(b => b.addEventListener("click", () => {
+        x = Object.assign({}, PRE[b.dataset.p]);
+        $$("#netPre .chip", st).forEach(c => c.classList.toggle("on", c === b));
+        sfx.click(); update(); send(); test(b.dataset.p);
       }));
-      $$(".tog", st).forEach(b => b.addEventListener("click", () => { x[b.dataset.k] = x[b.dataset.k] ? 0 : 1; $$(".chip", st).forEach(c => c.classList.remove("on")); sfx.click(); update(); tried.add("custom-" + b.dataset.k + x[b.dataset.k]); if (tried.size >= 3) done("You've tested three different creatures. Notice how one feature can flip the network's decision."); }));
-      $("#netSize", st).addEventListener("input", e => { x.size = +e.target.value; $$(".chip", st).forEach(c => c.classList.remove("on")); update(); });
-      $$(".net-node", svg).forEach(g => { g.addEventListener("click", () => explainNode(g.dataset.n)); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); explainNode(g.dataset.n); } }); });
-      $(".chip", st).classList.add("on");
-      update();
-      return () => {};
+      const clearChips = () => $$("#netPre .chip", st).forEach(c => c.classList.remove("on"));
+      $$(".tog", st).forEach(b => b.addEventListener("click", () => { x[b.dataset.k] = x[b.dataset.k] ? 0 : 1; clearChips(); sfx.click(); update(); send(); test("custom-" + b.dataset.k + x[b.dataset.k]); }));
+      $("#netSize", st).addEventListener("input", e => { x.size = +e.target.value; clearChips(); update(); });
+      $$("#netMath .chip", st).forEach(b => b.addEventListener("click", () => { sfx.click(); explainNode(b.dataset.n); draw(); }));
+      $("#netSend", st).addEventListener("click", () => { sfx.zap(); send(); $("#netInfo", st).textContent = "The white dots are signals. Bigger dots push harder on the next neuron."; });
+      const spinLabel = () => { $("#netSpin", st).textContent = moving ? "Pause motion" : "Start motion"; };
+      $("#netSpin", st).addEventListener("click", () => { moving = !moving; sfx.click(); spinLabel(); wake(); });
+
+      const turn = (dx, dy) => { base += dx; ax = clamp(ax + dy, -1.2, 1.2); draw(); };
+      cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, far: 0 }; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener("pointermove", e => {
+        if (!drag) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        drag.x = e.clientX; drag.y = e.clientY; drag.far += Math.hypot(dx, dy);
+        turn(dx * 0.01, dy * 0.01);
+      });
+      cv.addEventListener("pointerup", e => {
+        const tap = drag && drag.far < 6; drag = null;
+        if (!tap) return;
+        const p = toLogical(cv, e, W, H);
+        const P = place(), near = nodes.map((n, i) => { const q = P[i]; return { n, d: Math.hypot(q.x - p.x, q.y - p.y) }; }).sort((a, b) => a.d - b.d)[0];
+        if (near.d < 34) { sfx.click(); explainNode(near.n.id); } else { picked = null; $$("#netMath .chip", st).forEach(b => b.classList.remove("on")); }
+        draw();
+      });
+      cv.addEventListener("pointercancel", () => { drag = null; });
+      cv.addEventListener("keydown", e => {
+        const k = { ArrowLeft: [-0.15, 0], ArrowRight: [0.15, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
+        if (k) { e.preventDefault(); turn(...k); }
+      });
+      st.hood = () => ["h0", "h1", "h2", "o"].map(id => `<code>${esc(mathOf(id))}</code>`).join("") + "<p>sigmoid(z) = 1 / (1 + e<sup>−z</sup>). It squeezes any total into a number between 0 and 1. The last number in each bracket is the bias.</p>";
+
+      const resize = () => { ctx = fitCanvas(cv, W, H); draw(); };
+      $("#netPre .chip", st).classList.add("on");
+      spinLabel(); update();
+      requestAnimationFrame(() => { resize(); wake(); });
+      window.addEventListener("resize", resize);
+      return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
     }
   },
 
@@ -460,276 +574,16 @@ const LAB_MODELS = [
       $("#kNew", st).addEventListener("click", () => { sfx.click(); village(); drop(); $("#kCap", st).textContent = "A fresh map of unlabeled cottages."; draw(); });
       $("#kK", st).addEventListener("input", e => { k = +e.target.value; $("#kKV", st).textContent = k; drop(); draw(); });
       const resize = () => { ctx = fitCanvas(cv, W, H); draw(); };
+      st.hood = () => {
+        const p = pts[0], ds = cents.map(q => Math.hypot(p.x - q.x, p.y - q.y)), b = ds.indexOf(Math.min(...ds));
+        return `<p>Take one cottage at (${p.x.toFixed(0)}, ${p.y.toFixed(0)}). Its distance to each banner is √(Δx² + Δy²).</p>
+          ${ds.map((d, i) => `<code>banner ${i + 1} at (${cents[i].x.toFixed(0)}, ${cents[i].y.toFixed(0)}): distance ${d.toFixed(1)}${i === b ? " ← nearest" : ""}</code>`).join("")}
+          <p>Each banner then moves to the average position of its cottages.</p>
+          <code>${steps ? "cottages per banner: " + cents.map((_, i) => pts.filter(q => q.g === i).length).join(", ") : "press One step to assign the cottages"}</code>`;
+      };
       village(); drop(); requestAnimationFrame(resize);
       window.addEventListener("resize", resize);
       return () => { stopRun(); cancelAnimationFrame(anim); window.removeEventListener("resize", resize); };
-    }
-  },
-
-  {
-    id: "overfit", name: "The Overfitting Trap", icon: "scroll", wing: "foundations", chamber: "gatehouse",
-    what: "Turn the complexity dial and watch a model go from too simple, to just right, to memorizing noise.",
-    goal: "Find the complexity setting with the lowest test error.",
-    tryList: [
-      "Slide complexity all the way to <b>1</b>. The straight line can't follow the curve (underfitting).",
-      "Slide it to the maximum. The curve hits every gold dot but swings wildly between them (overfitting).",
-      "Find the setting where the <b>test error</b> (red) is lowest. That's the model you would actually use.",
-      "Press <b>New data</b>. Is the best setting always the same?"
-    ],
-    explain: `<p>The <strong>gold dots</strong> are training data the model learns from. The <strong>hollow red dots</strong> are test data it never sees during training, like the surprise opponent at a tournament.</p>
-      <p>The complexity dial controls how bendy the model's curve can be. A very simple model <strong>underfits</strong>: it misses the real pattern. A very complex model <strong>overfits</strong>: it bends to pass through every training dot, including the random noise, and then does badly on new data.</p>
-      <p>Watch the chart: <strong>training error</strong> keeps falling as complexity rises, but <strong>test error</strong> falls and then climbs. The best model sits at the bottom of the red curve. That is why engineers always keep a test set.</p>`,
-    mount(st, done) {
-      const W = 600, H = 400, P = { l: 30, r: 16, t: 16, b: 34 }, MAXD = 11;
-      st.innerHTML = `
-        <div class="lab-grid">
-          <div class="lab-vis"><canvas class="lab-cv" aria-label="Curve fitting plot showing training and test points"></canvas><p class="lab-cap" id="oCap"></p></div>
-          <div class="lab-side">
-            <div class="lab-ctl"><label class="lab-lbl" for="oDeg">Model complexity <b id="oDegV">1</b></label><input type="range" id="oDeg" min="1" max="${MAXD}" step="1" value="1"></div>
-            <div class="btn-row"><button type="button" class="btn btn-ghost btn-sm" id="oNew">New data</button><button type="button" class="btn btn-ghost btn-sm" id="oTrue" aria-pressed="false">Show the true pattern</button></div>
-            <div class="stats3"><div class="stat"><span>Training error</span><strong id="oTr" style="color:${LC.gold}"></strong></div><div class="stat"><span>Test error</span><strong id="oTe" style="color:${LC.crimson}"></strong></div><div class="stat"><span>Diagnosis</span><strong id="oDx"></strong></div></div>
-            <div class="lab-chart"><span class="lab-lbl">Error vs. complexity: <span style="color:${LC.gold}">training</span> and <span style="color:${LC.crimson}">test</span></span><canvas class="lab-mini" id="oChart"></canvas></div>
-          </div>
-        </div>`;
-      const cv = $(".lab-cv", st); let ctx;
-      let deg = 1, seed = 5, train = [], test = [], fits = [], showTrue = false;
-      const f = x => Math.sin(2.6 * x) * 1.1 + 0.25 * x;
-      const px = x => P.l + (x + 1) / 2 * (W - P.l - P.r), py = y => H - P.b - (y + 2.2) / 4.4 * (H - P.t - P.b);
-      const solve = (A, b) => {
-        const n = b.length; A = A.map((r, i) => [...r, b[i]]);
-        for (let c = 0; c < n; c++) {
-          let piv = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
-          [A[c], A[piv]] = [A[piv], A[c]];
-          if (Math.abs(A[c][c]) < 1e-12) continue;
-          for (let r = 0; r < n; r++) if (r !== c) { const k = A[r][c] / A[c][c]; for (let j = c; j <= n; j++) A[r][j] -= k * A[c][j]; }
-        }
-        return A.map((r, i) => r[n] / (r[i] || 1));
-      };
-      const fit = d => {
-        const n = d + 1, A = Array.from({ length: n }, () => Array(n).fill(0)), b = Array(n).fill(0);
-        train.forEach(p => { const pw = Array.from({ length: n }, (_, k) => p.x ** k); for (let i = 0; i < n; i++) { b[i] += pw[i] * p.y; for (let j = 0; j < n; j++) A[i][j] += pw[i] * pw[j]; } });
-        for (let i = 1; i < n; i++) A[i][i] += 1e-7;
-        const co = solve(A, b), pred = x => co.reduce((s, c, k) => s + c * x ** k, 0);
-        const err = set => set.reduce((s, p) => s + (pred(p.x) - p.y) ** 2, 0) / set.length;
-        return { pred, tr: err(train), te: err(test) };
-      };
-      const gen = () => {
-        const r = seeded(seed * 97 + 13);
-        train = Array.from({ length: 12 }, (_, i) => { const x = -0.95 + 1.9 * (i + 0.2 + r() * 0.6) / 12; return { x, y: f(x) + gauss(r) * 0.28 }; });
-        test = Array.from({ length: 30 }, () => { const x = -0.95 + 1.9 * r(); return { x, y: f(x) + gauss(r) * 0.28 }; });
-        fits = Array.from({ length: MAXD }, (_, i) => fit(i + 1));
-      };
-      const bestDeg = () => fits.reduce((bi, ft, i) => ft.te < fits[bi].te ? i : bi, 0) + 1;
-      const draw = () => {
-        plotFrame(ctx, W, H, P, "input →", "");
-        if (showTrue) { ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.setLineDash([6, 6]); ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i <= 200; i++) { const x = -1 + 2 * i / 200; i ? ctx.lineTo(px(x), py(f(x))) : ctx.moveTo(px(x), py(f(x))); } ctx.stroke(); ctx.setLineDash([]); }
-        const ft = fits[deg - 1];
-        ctx.save(); ctx.beginPath(); ctx.rect(P.l, P.t, W - P.l - P.r, H - P.t - P.b); ctx.clip();
-        ctx.strokeStyle = LC.teal; ctx.lineWidth = 3.5; ctx.shadowColor = LC.teal; ctx.shadowBlur = 10; ctx.beginPath();
-        for (let i = 0; i <= 300; i++) { const x = -1 + 2 * i / 300, y = clamp(ft.pred(x), -3, 3); i ? ctx.lineTo(px(x), py(y)) : ctx.moveTo(px(x), py(y)); }
-        ctx.stroke(); ctx.restore(); ctx.shadowBlur = 0;
-        test.forEach(p => { ctx.beginPath(); ctx.arc(px(p.x), py(p.y), 5, 0, 7); ctx.strokeStyle = LC.crimson; ctx.lineWidth = 2; ctx.stroke(); });
-        train.forEach(p => { ctx.beginPath(); ctx.arc(px(p.x), py(p.y), 7, 0, 7); ctx.fillStyle = LC.gold; ctx.fill(); ctx.strokeStyle = "#0b0d1c"; ctx.lineWidth = 2; ctx.stroke(); });
-        const bd = bestDeg();
-        $("#oDegV", st).textContent = deg;
-        $("#oTr", st).textContent = ft.tr.toFixed(3); $("#oTe", st).textContent = ft.te > 99 ? "99+" : ft.te.toFixed(3);
-        const dx = deg < bd - 1 ? "Underfitting" : deg > bd + 2 ? "Overfitting" : "Just right";
-        const dxEl = $("#oDx", st); dxEl.textContent = dx; dxEl.style.color = dx === "Just right" ? "#9fe6c1" : "#ffb3bf";
-        $("#oCap", st).textContent = dx === "Underfitting" ? "Too simple: the curve can't bend enough to follow the pattern." : dx === "Overfitting" ? "Too complex: the curve chases the noise in the gold dots and misses the red test dots." : "Balanced: the curve follows the real pattern without chasing every bump.";
-        const lg = v => Math.log10(clamp(v, 0.01, 10));
-        miniChart($("#oChart", st), [{ data: fits.map(x => lg(x.tr)), color: LC.gold }, { data: fits.map(x => lg(x.te)), color: LC.crimson }], { min: -2, max: 1, xCount: MAXD, marker: deg - 1 });
-        if (deg === bd) done(`Complexity ${bd} gives the lowest test error. That's the model that works best on new data.`);
-      };
-      $("#oDeg", st).addEventListener("input", e => { deg = +e.target.value; sfx.tone(300 + deg * 40, "triangle", 0.05, 0.03); draw(); });
-      $("#oNew", st).addEventListener("click", () => { sfx.click(); seed++; gen(); draw(); });
-      $("#oTrue", st).addEventListener("click", e => { showTrue = !showTrue; e.currentTarget.setAttribute("aria-pressed", String(showTrue)); e.currentTarget.textContent = showTrue ? "Hide the true pattern" : "Show the true pattern"; sfx.click(); draw(); });
-      const resize = () => { ctx = fitCanvas(cv, W, H); draw(); };
-      gen(); requestAnimationFrame(resize);
-      window.addEventListener("resize", resize);
-      return () => window.removeEventListener("resize", resize);
-    }
-  },
-
-  {
-    id: "fair", name: "The Fairness Dial", icon: "scales", wing: "ethics", chamber: "court",
-    what: "Move the cutoff score and watch how a hidden proxy variable makes a selection system unfair to one village.",
-    goal: "Remove the hidden proxy and see both villages judged fairly.",
-    tryList: [
-      "Drag the gold <b>cutoff line</b> left and right. Watch each village's selection rate change.",
-      "With the proxy on, try to pass the four-fifths rule. How low must the cutoff go?",
-      "Press <b>Remove the warhorse proxy</b> and watch Northvale's curve slide back.",
-      "Compare: did changing the cutoff or removing the proxy fix the problem?"
-    ],
-    explain: `<p>Each curve shows how applicants' scores are spread out. Most applicants are near the peak, and fewer have very high or very low scores. Everyone to the right of the <strong>cutoff line</strong> is selected (the shaded area).</p>
-      <p>In this kingdom, both villages have the <strong>same real skill</strong>. But the scoring model gives bonus points for owning a warhorse, a <strong>proxy</strong> for wealth, and most warhorse owners live in Northvale. That shifts Northvale's whole curve to the right.</p>
-      <p>The <strong>impact ratio</strong> divides the lower selection rate by the higher one. Below <strong>0.80</strong> (the four-fifths rule) is a red flag. Moving the cutoff only hides the problem. Removing the proxy fixes its cause.</p>`,
-    mount(st, done) {
-      const W = 600, H = 400, P = { l: 30, r: 20, t: 16, b: 40 }, SD = 12, SKILL = 52, BONUS = 10;
-      st.innerHTML = `
-        <div class="lab-grid">
-          <div class="lab-vis"><canvas class="lab-cv" aria-label="Score distributions for two villages with a movable cutoff line"></canvas><p class="lab-cap">Drag the gold cutoff line, or use the slider.</p></div>
-          <div class="lab-side">
-            <div class="lab-ctl"><label class="lab-lbl" for="fCut">Cutoff score <b id="fCutV">60</b></label><input type="range" id="fCut" min="25" max="90" step="1" value="60"></div>
-            <button type="button" class="btn btn-ember btn-sm btn-block" id="fProxy">Remove the warhorse proxy</button>
-            <div class="stats3"><div class="stat"><span>Northvale selected</span><strong id="fN" style="color:${LC.blue}"></strong></div><div class="stat"><span>Southmarsh selected</span><strong id="fS" style="color:${LC.crimson}"></strong></div><div class="stat"><span>Impact ratio</span><strong id="fR"></strong></div></div>
-            <div class="lab-meter"><span class="lab-lbl">Four-fifths check</span><div class="ratio-bar"><div class="ratio-fill" id="fRFill"></div><span class="ratio-line"></span></div><p class="lab-verdict" id="fVerdict"></p></div>
-          </div>
-        </div>`;
-      const cv = $(".lab-cv", st); let ctx;
-      let cut = 60, proxyOn = true, nMean = SKILL + BONUS, raf = null, drag = false;
-      const sx = s => P.l + s / 100 * (W - P.l - P.r);
-      const rows = [{ name: "Northvale", col: LC.blue, top: P.t, h: (H - P.t - P.b) / 2 - 8 }, { name: "Southmarsh", col: LC.crimson, top: P.t + (H - P.t - P.b) / 2 + 8, h: (H - P.t - P.b) / 2 - 8 }];
-      const pdf = (x, m) => Math.exp(-0.5 * ((x - m) / SD) ** 2);
-      const draw = () => {
-        ctx.clearRect(0, 0, W, H); ctx.fillStyle = LC.bg; ctx.fillRect(0, 0, W, H);
-        rows.forEach((r, i) => {
-          const m = i === 0 ? nMean : SKILL, base = r.top + r.h, yv = v => base - v * (r.h - 22);
-          ctx.strokeStyle = LC.axis; ctx.beginPath(); ctx.moveTo(P.l, base); ctx.lineTo(W - P.r, base); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(sx(0), base);
-          for (let s = 0; s <= 100; s += 0.5) ctx.lineTo(sx(s), yv(pdf(s, m)));
-          ctx.lineTo(sx(100), base); ctx.closePath(); ctx.fillStyle = r.col + "22"; ctx.fill();
-          ctx.save(); ctx.beginPath(); ctx.rect(sx(cut), r.top, W, r.h + 2); ctx.clip();
-          ctx.beginPath(); ctx.moveTo(sx(cut), base); for (let s = cut; s <= 100; s += 0.5) ctx.lineTo(sx(s), yv(pdf(s, m))); ctx.lineTo(sx(100), base); ctx.closePath(); ctx.fillStyle = r.col + "88"; ctx.fill(); ctx.restore();
-          ctx.strokeStyle = r.col; ctx.lineWidth = 2.5; ctx.beginPath(); for (let s = 0; s <= 100; s += 0.5) s ? ctx.lineTo(sx(s), yv(pdf(s, m))) : ctx.moveTo(sx(s), yv(pdf(s, m))); ctx.stroke();
-          ctx.fillStyle = r.col; ctx.font = "800 15px 'Alegreya Sans', sans-serif"; ctx.textAlign = "left"; ctx.fillText(r.name, P.l + 6, r.top + 16);
-          if (i === 0 && Math.abs(nMean - SKILL) > 0.5) { ctx.fillStyle = LC.gold; ctx.font = "700 12px 'Alegreya Sans', sans-serif"; ctx.textAlign = "right"; ctx.fillText("+" + (nMean - SKILL).toFixed(0) + " warhorse bonus →", sx(SKILL) - 10, r.top + 40); }
-        });
-        ctx.fillStyle = LC.dim; ctx.font = "600 12px 'IBM Plex Mono', monospace"; ctx.textAlign = "center";
-        for (let s = 0; s <= 100; s += 20) ctx.fillText(s, sx(s), H - P.b + 16);
-        ctx.fillStyle = LC.text; ctx.font = "700 14px 'Alegreya Sans', sans-serif"; ctx.fillText("Score given by the model →", W / 2, H - 6);
-        ctx.strokeStyle = LC.gold; ctx.lineWidth = 3; ctx.shadowColor = LC.gold; ctx.shadowBlur = 12;
-        ctx.beginPath(); ctx.moveTo(sx(cut), P.t - 4); ctx.lineTo(sx(cut), H - P.b); ctx.stroke(); ctx.shadowBlur = 0;
-        ctx.fillStyle = LC.gold; ctx.beginPath(); ctx.arc(sx(cut), P.t + 4, 8, 0, 7); ctx.fill();
-        const nr = 1 - normCdf(cut, nMean, SD), sr = 1 - normCdf(cut, SKILL, SD), hi = Math.max(nr, sr), ratio = hi ? Math.min(nr, sr) / hi : 1;
-        $("#fCutV", st).textContent = cut; $("#fCut", st).value = cut;
-        $("#fN", st).textContent = Math.round(nr * 100) + "%"; $("#fS", st).textContent = Math.round(sr * 100) + "%";
-        const rEl = $("#fR", st); rEl.textContent = ratio.toFixed(2); rEl.style.color = ratio >= 0.8 ? "#9fe6c1" : "#ffb3bf";
-        const fill = $("#fRFill", st); fill.style.width = Math.min(100, ratio * 100) + "%"; fill.style.background = ratio >= 0.8 ? "linear-gradient(90deg,#2f7d55,#3fa877)" : "linear-gradient(90deg,#7a1c2e,#e0485f)";
-        $("#fVerdict", st).textContent = !proxyOn ? "Fair: with the proxy gone, both villages are judged on the same real skill." : ratio >= 0.8 ? "Passes, but only by selecting nearly everyone. The proxy is still hiding in the model." : "Red flag: Southmarsh is selected far less often, even though its real skill is the same.";
-      };
-      const animateTo = target => {
-        cancelAnimationFrame(raf); const from = nMean, t0 = performance.now(), dur = reduced ? 1 : 900;
-        const tick = now => { const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3); nMean = lerp(from, target, e); draw(); if (t < 1) raf = requestAnimationFrame(tick); };
-        raf = requestAnimationFrame(tick);
-      };
-      $("#fCut", st).addEventListener("input", e => { cut = +e.target.value; draw(); });
-      $("#fProxy", st).addEventListener("click", e => {
-        proxyOn = !proxyOn; sfx.whoosh();
-        e.currentTarget.textContent = proxyOn ? "Remove the warhorse proxy" : "Put the warhorse proxy back";
-        animateTo(proxyOn ? SKILL + BONUS : SKILL);
-        if (!proxyOn) setTimeout(() => done("You removed the proxy. Fixing the cause, not just moving the cutoff, is what makes a system fair."), 950);
-      });
-      const setFromPointer = e => { const p = toLogical(cv, e, W, H); cut = Math.round(clamp((p.x - P.l) / (W - P.l - P.r) * 100, 25, 90)); draw(); };
-      cv.addEventListener("pointerdown", e => { const p = toLogical(cv, e, W, H); if (Math.abs(p.x - sx(cut)) < 30) { drag = true; cv.setPointerCapture(e.pointerId); setFromPointer(e); } });
-      cv.addEventListener("pointermove", e => { if (drag) setFromPointer(e); });
-      const up = () => { drag = false; };
-      cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-      const resize = () => { ctx = fitCanvas(cv, W, H); draw(); };
-      requestAnimationFrame(resize);
-      window.addEventListener("resize", resize);
-      return () => { cancelAnimationFrame(raf); window.removeEventListener("resize", resize); };
-    }
-  },
-
-  {
-    id: "chatbot", name: "Talk to a Chatbot", icon: "quill", wing: "tools", chamber: "workshop",
-    what: "Send requests to a practice chatbot and see how the details you include change its reply.",
-    goal: "Send one request with at least 4 of these 5 details: a goal, an audience, a format, an example, and a rule.",
-    tryList: [
-      "Type a vague request, such as <b>Tell me about machine learning</b>. Read the reply.",
-      "Add a <b>goal</b>, which is what you want to learn or make.",
-      "Add an <b>audience</b>, such as a 10th grader, and a <b>format</b>, such as three bullet points.",
-      "Add an <b>example</b> and a <b>rule</b>, such as <i>no jargon</i>. Send it again and compare the replies."
-    ],
-    explain: `<p>This is a <strong>practice simulator</strong>, not a live AI. Its replies are written in advance, so you can see how the details in a request change the kind of answer you get.</p>
-      <p>A real chatbot predicts likely next words from the text you send. More specific details give it more to work with, so a clear request usually gets a more useful answer than a vague one.</p>`,
-    mount(st, done) {
-      const CATS = {
-        goal: /\b(goal|so that|so i can|i want to|i need|help me|to learn|to understand|to make|to prepare|to study)\b/i,
-        audience: /\b(for a|for my|for an|audience|grade|class|students?|beginner|kid|friend|teacher|reader|10th)\b/i,
-        format: /\b(bullet|bullets|list|steps|table|paragraph|sentences|short|quiz|outline|numbered)\b/i,
-        example: /\b(example|for instance|such as|like this|e\.g\.)\b/i,
-        rule: /(don'?t|do not|avoid|only|without|must|no jargon|keep it)/i
-      };
-      const NAMES = { goal: "goal", audience: "audience", format: "format", example: "example", rule: "rule" };
-      const details = t => Object.keys(CATS).filter(k => CATS[k].test(t));
-      const TOPICS = [
-        { re: /overfit/i, ans: "Overfitting happens when a model memorizes its training examples and then does poorly on new data. It often shows up as high accuracy on training data and low accuracy on test data. Holding back a test set is how engineers catch it." },
-        { re: /gradient descent|learning rate/i, ans: "Gradient descent improves a model by taking small steps that lower its loss. The learning rate sets how big each step is. If it is too big, the model overshoots. If it is too small, learning is very slow." },
-        { re: /neuron|perceptron/i, ans: "An artificial neuron multiplies each input by a weight, adds a bias, and passes the total through an activation rule. The result is a simple decision, such as fire or do not fire." },
-        { re: /machine learning|learns? from/i, ans: "Machine learning is a type of AI. Instead of following rules that a person wrote, the computer learns patterns from examples that come with right answers. It adjusts its settings to make fewer mistakes." },
-        { re: /hallucinat|made[- ]up (fact|source|quote)|fake (source|citation|quote)/i, ans: "A hallucination is when an AI states something false with confidence. AI can invent facts, quotes, and citations that look real. Check every claim in the original source before you use it." },
-        { re: /\bbias|unfair|fairness/i, ans: "AI bias happens when a system treats some groups worse than others. It can come from unrepresentative data, past unfair decisions, or proxy variables, such as a ZIP code. Check results separately for each group." },
-        { re: /temperature/i, ans: "Temperature controls how random a language model's word choices are. A low temperature gives predictable answers. A high temperature gives more varied answers, but they are more likely to be wrong." },
-        { re: /transformer|attention/i, ans: "A Transformer is the design behind modern chatbots. Its attention mechanism lets each word weigh how much the other words matter for understanding it." },
-        { re: /governance|risk tier|eu ai act|nist/i, ans: "AI governance is the set of rules, roles, and checks that guide how AI is built and used. The EU AI Act sorts AI systems into risk tiers. The NIST AI Risk Management Framework uses four functions: Govern, Map, Measure, and Manage." },
-        { re: /\btokens?\b/i, ans: "A token is one unit of text that a language model reads. A token can be a whole word, part of a longer word, or a punctuation mark." }
-      ];
-      const PRIVATE = /[\w.+-]+@[\w-]+\.[\w.]+|\b\d{3}[-.\s]?\d{3}[-.\s]?\d{4}\b|\b(password|student id|social security|home address)\b|\b\d{1,5}\s+\w+\s+(street|st|road|rd|avenue|ave|lane|drive|dr)\b/i;
-      const TUTOR_ONLY = /\b(write (my|the|a) (essay|paper|report|homework|assignment|story)|do (my|the) (homework|assignment|test|quiz)|answer (these|my|the) (questions|homework)|finish (my|the) (homework|assignment))\b/i;
-      const CITE = /\b(cite|citation|quote|source|reference|bibliography)\b/i;
-      const answer = t => {
-        if (PRIVATE.test(t)) return { status: "blocked", text: "Please do not share personal information, such as an email, phone number, home address, password, or student ID. Remove those details and send the request again. I did not process this one." };
-        if (TUTOR_ONLY.test(t)) return { status: "tutor", text: "I cannot write or complete graded work for you. That would break the Knight's Code. I can explain the idea or give you a hint. Try asking: Explain overfitting in three short steps so I can check my understanding." };
-        const topic = TOPICS.find(x => x.re.test(t));
-        if (!topic) return { status: "off", text: "I only have accurate answers for the course topics in this tool: machine learning, neurons, gradient descent, overfitting, hallucinations, bias, temperature, Transformers, tokens, and AI governance. Ask about one of those topics." };
-        let text = topic.ans;
-        if (CITE.test(t)) text += " Before you cite anything, find the original source and confirm the claim is in it.";
-        return { status: "ok", text };
-      };
-      st.innerHTML = `
-        <div class="lab-grid">
-          <div class="lab-vis">
-            <div id="cbLog" aria-live="polite" style="display:flex;flex-direction:column;gap:10px;min-height:280px;max-height:420px;overflow:auto;padding:12px;border-radius:12px;background:rgba(0,0,0,.25)"></div>
-            <p class="lab-cap">Practice chatbot with written replies. It is not a live AI.</p>
-          </div>
-          <div class="lab-side">
-            <form id="cbForm">
-              <label class="lab-lbl" for="cbIn">Your request</label>
-              <textarea id="cbIn" rows="4" style="width:100%;margin:6px 0 10px;padding:10px;border-radius:10px;font:inherit;background:#171b33;color:inherit;border:1px solid rgba(255,255,255,.15)" placeholder="Type a request for the chatbot"></textarea>
-              <div class="btn-row"><button type="submit" class="btn btn-gold btn-sm">Send</button><button type="button" class="btn btn-ghost btn-sm" id="cbClear">Clear chat</button></div>
-            </form>
-            <div class="stat" style="margin-top:12px"><span>Details in your last request</span><strong id="cbScore">0 of 5</strong></div>
-            <p class="lab-cap" style="margin-top:8px">Found: <span id="cbFound">none yet</span></p>
-            <div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,.2)">
-              <h4 style="margin:0 0 6px">Chatbot rules</h4>
-              <ol style="margin:0;padding-left:20px;line-height:1.5">
-                <li><b>Keep personal information private.</b> No emails, phone numbers, addresses, passwords, or student IDs.</li>
-                <li><b>Be a tutor, not a ghostwriter.</b> The bot will not write graded work.</li>
-                <li><b>Check every fact.</b> Verify claims and citations in the original source.</li>
-                <li><b>Disclose AI use.</b> Tell your teacher when AI helped your work.</li>
-              </ol>
-            </div>
-          </div>
-        </div>`;
-      const log = $("#cbLog", st), input = $("#cbIn", st), score = $("#cbScore", st);
-      const add = (who, text) => {
-        const d = document.createElement("div");
-        d.style.cssText = `max-width:88%;padding:10px 14px;border-radius:12px;white-space:pre-line;align-self:${who === "you" ? "flex-end" : "flex-start"};background:${who === "you" ? "rgba(77,127,224,.25)" : "rgba(232,176,75,.14)"}`;
-        d.textContent = text;
-        log.appendChild(d);
-        log.scrollTop = log.scrollHeight;
-      };
-      add("bot", "Ask me something about AI. I am a practice chatbot with prepared replies.");
-      let finished = false;
-      $("#cbForm", st).addEventListener("submit", e => {
-        e.preventDefault();
-        const t = input.value.trim();
-        if (!t) return;
-        const res = answer(t);
-        const found = details(t);
-        add("you", t);
-        add("bot", res.text);
-        score.textContent = `${found.length} of 5`;
-        $("#cbFound", st).textContent = found.length ? found.map(k => NAMES[k]).join(", ") : "none yet";
-        input.value = "";
-        if (res.status === "ok" && found.length >= 4 && !finished) {
-          finished = true;
-          done("Clear goal, audience, format, example, and rule details get more useful answers from a chatbot.");
-        }
-      });
-      $("#cbClear", st).addEventListener("click", () => { log.innerHTML = ""; add("bot", "Chat cleared. Send a new request."); });
-      add("bot", "Try a vague request first, then add details and compare.");
     }
   },
 
@@ -815,6 +669,12 @@ const LAB_MODELS = [
           if (!finished) { finished = true; done("You sorted AI systems by risk to people, the way the EU AI Act does."); }
         } else addNext("Restart");
       };
+      st.hood = () => {
+        const answered = i + ($g("#gvTiers [data-t]:disabled") || !$g("#gvTiers [data-t]") ? 1 : 0);
+        return `<p>There is no neural network here. The tiers come from rules that people wrote, so the "math" is a lookup table and a score.</p>
+          ${TIERS.map(([k, l]) => `<code>${l}: ${CASES.slice(0, answered).filter(c => c.tier === k).length} of the systems seen so far</code>`).join("")}
+          <code>your accuracy = ${right} ÷ ${answered} answered = ${answered ? Math.round(right / answered * 100) : 0}%</code>`;
+      };
       const restart = () => { i = 0; right = 0; $g("#gvScore").textContent = `0 of ${CASES.length}`; draw(); };
       draw();
     }
@@ -870,6 +730,7 @@ const lab = {
         <div class="lab-try"><h4>Follow these steps</h4><ol>${m.tryList.map(t => `<li>${t}</li>`).join("")}</ol></div>
       </div>
       <div class="lab-stage" id="labStage"></div>
+      <details class="hood" id="labHood"><summary><span>Under the hood: show the live math</span></summary><div class="hood-body" id="hoodBody"></div></details>
       <div class="lab-notes lab-why">
         <div class="lab-explain"><h4>What's happening</h4>${m.explain}
           <a class="lab-link" href="#/chamber/${ch.id}">Learn more in Lesson ${ch.num}: ${esc(ch.name)} →</a></div>
@@ -891,7 +752,9 @@ const lab = {
       $("#labGoalText").innerHTML = `<b>Goal complete!</b> ${esc(msg)}`;
       if (game.award("lab-" + id, 15, goal)) { sfx.fanfare(); this.renderPicker(); }
     };
-    this.cleanup = m.mount($("#labStage"), done) || null;
+    const stop = m.mount($("#labStage"), done);
+    const helpers = typeof labExtras === "undefined" ? null : labExtras.attach(id, () => finished || this.explored(id));
+    this.cleanup = () => { if (stop) stop(); if (helpers) helpers(); };
     if (scroll) panel.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   }
 };

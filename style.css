@@ -991,7 +991,6 @@ details.check .ans { padding: 2px 18px 16px 60px; font-size: 17px; line-height: 
 
 .lab-grid { display: grid; grid-template-columns: 1.45fr 1fr; gap: 20px; align-items: start; }
 .lab-cv { width: 100%; display: block; aspect-ratio: 600 / 420; border-radius: 14px; border: 1px solid var(--rim-strong); background: #0d1028; touch-action: none; cursor: crosshair; }
-#labPanel canvas.lab-cv[aria-label*="Curve"], #labPanel canvas.lab-cv[aria-label*="distributions"] { aspect-ratio: 600 / 400; }
 .lab-cap { font-size: 14px; color: var(--muted); margin-top: 8px; min-height: 22px; }
 .lab-side { display: grid; gap: 14px; }
 .lab-ctl { display: grid; gap: 6px; }
@@ -1026,18 +1025,6 @@ details.check .ans { padding: 2px 18px 16px 60px; font-size: 17px; line-height: 
 .tog.on::before { background: var(--gold-bright); box-shadow: 0 0 8px var(--gold); }
 .net-out { padding: 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.25); border: 1px solid var(--line); display: grid; gap: 8px; }
 .net-out strong { font-family: var(--f-display); font-size: 28px; color: var(--parch); }
-.net-svg { width: 100%; height: auto; display: block; border-radius: 14px; border: 1px solid var(--rim-strong); }
-.nn-col { font-family: var(--f-display); font-weight: 700; font-size: 12px; letter-spacing: 2px; fill: var(--muted); text-anchor: middle; }
-.nn-lbl { font-family: var(--f-body); font-weight: 700; font-size: 14px; fill: var(--parch); text-anchor: middle; }
-.nn-lbl[text-anchor="end"] { text-anchor: end; }
-.net-node { cursor: pointer; }
-.net-node:focus { outline: none; }
-.net-node:focus .nn-bg, .net-node:hover .nn-bg { stroke: #fff; }
-.nn-bg { fill: #1b1f3a; stroke: var(--gold); stroke-width: 2.5; transition: stroke 0.2s; }
-.nn-fill { fill: var(--gold-bright); transition: opacity 0.4s var(--ease); pointer-events: none; }
-.nn-val { font-family: var(--f-mono); font-size: 12px; font-weight: 700; fill: #fff; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #0b0d1c; stroke-width: 3px; }
-.net-edge { fill: none; stroke-linecap: round; stroke-dasharray: 7 9; animation: netFlow 1.5s linear infinite; transition: stroke-width 0.3s, opacity 0.3s; }
-@keyframes netFlow { to { stroke-dashoffset: -32; } }
 .key-gold { color: var(--gold-bright); font-weight: 700; }
 .key-blue { color: #8fb3ff; font-weight: 700; }
 .ratio-bar { position: relative; height: 18px; border-radius: 9px; background: rgba(255, 255, 255, 0.06); }
@@ -1071,9 +1058,6 @@ details.check .ans { padding: 2px 18px 16px 60px; font-size: 17px; line-height: 
   .lab-head h3 { font-size: 23px; }
   .stats3 .stat strong { font-size: 14px; }
   .lab-nav .btn { flex: 1; white-space: normal; }
-  .nn-lbl { font-size: 18px; }
-  .nn-val { font-size: 15px; }
-  .nn-col { font-size: 15px; letter-spacing: 1px; }
 }
 
 .widget [hidden] { display: none !important; }
